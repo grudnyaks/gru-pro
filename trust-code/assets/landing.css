@@ -130,17 +130,6 @@ h1,h2,h3{font-weight:500}
 .principle-grid p{color:var(--soft);font-size:16px;line-height:1.85}
 .principle-grid p+p{margin-top:20px;color:var(--champagne)}
 
-/* Consultation practice */
-.practice{padding-bottom:140px}
-.practice-heading{align-items:flex-start}
-.conversation-list{border-top:1px solid var(--line-strong)}
-.conversation-row{display:grid;grid-template-columns:minmax(260px,.82fr) minmax(0,1.18fr);gap:64px;align-items:center;padding:34px 0;border-bottom:1px solid var(--line)}
-.conversation-row:nth-child(even){background:linear-gradient(90deg,transparent,rgba(198,169,105,.035),transparent)}
-.conversation-quote{position:relative;padding-left:26px;color:var(--champagne);font-family:var(--serif);font-size:clamp(32px,3.3vw,46px);line-height:1.05;letter-spacing:-.025em}
-.conversation-quote::before{position:absolute;top:.15em;bottom:.15em;left:0;width:1px;background:linear-gradient(#f0dca6,var(--bronze));box-shadow:0 0 18px rgba(219,195,139,.28);content:''}
-.conversation-row h3{color:var(--gold-light);font-family:var(--serif);font-size:27px;line-height:1.15}
-.conversation-row div p{max-width:650px;margin-top:10px;color:var(--soft);font-size:14px;line-height:1.8}
-
 /* Product showcase */
 .inside{padding-bottom:140px}
 .section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:64px;margin-bottom:62px}
@@ -173,18 +162,6 @@ h1,h2,h3{font-weight:500}
 .feature-panel figcaption{display:flex;flex-direction:column;gap:6px;margin-top:20px;color:var(--gold);font-size:10px;letter-spacing:.16em;line-height:1.5;text-align:center;text-transform:uppercase}
 .feature-panel figcaption span{color:var(--soft);font-size:8px;letter-spacing:.1em}
 @keyframes panel-in{from{opacity:.25;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-
-/* Learning flow */
-.learning{padding-bottom:140px}
-.learning-flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;padding:0;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);list-style:none}
-.learning-flow li{padding:30px 26px 34px 0}
-.learning-flow li+li{padding-left:26px;border-left:1px solid var(--line)}
-.learning-flow li>span{color:var(--gold);font-family:var(--serif);font-size:21px}
-.learning-flow h3{margin-top:32px;color:var(--champagne);font-family:var(--serif);font-size:27px;line-height:1.12}
-.learning-flow p{margin-top:13px;color:var(--soft);font-size:13px;line-height:1.75}
-.library-note{position:relative;margin-top:34px;padding:23px 28px 23px 58px;border:1px solid var(--line);background:linear-gradient(105deg,rgba(198,169,105,.09),rgba(198,169,105,.015) 65%);color:var(--soft);font-size:13px;line-height:1.8}
-.library-note>span{position:absolute;top:24px;left:25px;color:var(--gold-light);font-size:22px}
-.library-note strong{color:var(--champagne);font-weight:500}
 
 /* Installation */
 .install{padding:120px 0 130px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--raised)}
@@ -409,36 +386,15 @@ h1,h2,h3{font-weight:500}
   .principle h2,.section-heading h2,.access h2,.final-cta h2{font-size:40px}
 }
 @media(max-width:1100px){
-  .conversation-row{gap:40px}
-  .learning-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .learning-flow li{padding:28px}
-  .learning-flow li:nth-child(odd){padding-left:0;border-left:0}
-  .learning-flow li:nth-child(n+3){border-top:1px solid var(--line)}
   .channel{grid-template-columns:150px minmax(0,1fr);gap:32px;padding:36px}
   .channel-qr{width:150px}
   .channel-action{grid-column:2;padding:24px 0 0;border-top:1px solid var(--line-strong);border-left:0}
   .channel-action .button{width:auto}
 }
 @media(max-width:820px){
-  .practice,.learning{padding-bottom:100px}
-  .conversation-row{grid-template-columns:1fr;gap:18px;padding:28px 0}
-  .conversation-quote br{display:none}
-  .conversation-row div{padding-left:26px}
   .channel{margin-bottom:100px}
 }
 @media(max-width:560px){
-  .practice,.learning{padding-bottom:82px}
-  .conversation-row{gap:14px;padding:24px 0}
-  .conversation-quote{padding-left:18px;font-size:34px}
-  .conversation-row div{padding-left:18px}
-  .conversation-row h3{font-size:25px}
-  .conversation-row div p{font-size:13px}
-  .learning-flow{grid-template-columns:1fr}
-  .learning-flow li,.learning-flow li+li,.learning-flow li:nth-child(odd){padding:24px 0;border-left:0}
-  .learning-flow li+li{border-top:1px solid var(--line)}
-  .learning-flow h3{margin-top:15px;font-size:26px}
-  .library-note{padding:20px 20px 20px 48px;font-size:12px}
-  .library-note>span{top:19px;left:19px}
   .channel{grid-template-columns:112px minmax(0,1fr);gap:22px;margin-bottom:82px;padding:26px 22px}
   .channel-qr{width:112px;padding:7px}
   .channel h2{font-size:clamp(30px,8.8vw,40px)}
