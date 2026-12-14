@@ -26,6 +26,34 @@
     })
   })
 
+  const screenThemeButtons = [...document.querySelectorAll('[data-screen-theme]')]
+  const screenVariants = [...document.querySelectorAll('[data-screen]')]
+  const screenCaptions = [...document.querySelectorAll('[data-screen-caption]')]
+
+  function selectScreenTheme(name, moveFocus = false) {
+    screenThemeButtons.forEach(button => {
+      const active = button.dataset.screenTheme === name
+      button.setAttribute('aria-pressed', String(active))
+      if (active && moveFocus) button.focus()
+    })
+    screenVariants.forEach(variant => { variant.hidden = variant.dataset.screen !== name })
+    screenCaptions.forEach(caption => { caption.textContent = caption.dataset[name] })
+  }
+
+  screenThemeButtons.forEach((button, index) => {
+    button.addEventListener('click', () => selectScreenTheme(button.dataset.screenTheme))
+    button.addEventListener('keydown', event => {
+      let next = index
+      if (event.key === 'ArrowRight' || event.key === 'ArrowDown') next = (index + 1) % screenThemeButtons.length
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') next = (index - 1 + screenThemeButtons.length) % screenThemeButtons.length
+      else if (event.key === 'Home') next = 0
+      else if (event.key === 'End') next = screenThemeButtons.length - 1
+      else return
+      event.preventDefault()
+      selectScreenTheme(screenThemeButtons[next].dataset.screenTheme, true)
+    })
+  })
+
   const osTabs = [...document.querySelectorAll('[data-os]')]
   const installPanels = [...document.querySelectorAll('[data-install-panel]')]
 
