@@ -28,7 +28,6 @@
 
   const screenThemeButtons = [...document.querySelectorAll('[data-screen-theme]')]
   const screenVariants = [...document.querySelectorAll('[data-screen]')]
-  const screenCaptions = [...document.querySelectorAll('[data-screen-caption]')]
 
   function selectScreenTheme(name, moveFocus = false) {
     screenThemeButtons.forEach(button => {
@@ -37,7 +36,6 @@
       if (active && moveFocus) button.focus()
     })
     screenVariants.forEach(variant => { variant.hidden = variant.dataset.screen !== name })
-    screenCaptions.forEach(caption => { caption.textContent = caption.dataset[name] })
   }
 
   screenThemeButtons.forEach((button, index) => {
