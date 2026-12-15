@@ -5,7 +5,7 @@ const RAIN_TICK_RATE = 10;
 const RAIN_BASE_CELLS_PER_SECOND = 10;
 const RADIUS = 1.18;
 const LOGO_SCALE = 1.65;
-const PITCH = 6 * Math.PI / 180;
+const PITCH = 0;
 const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
 let captureMode = params.has('capture');
@@ -141,7 +141,7 @@ function trustLogo() {
 
 const configs = [
   {
-    id: 'klapp', rain: [255, 68, 56], logo: klappLogo, decal: [1.9, 1],
+    id: 'klapp', rain: [255, 68, 56], logo: klappLogo, decal: [1.9, 1], scaleBoost: 1.3,
     metal: { base: '#cbd2d8', edge: '#ffffff', shadow: '#4c545d', accent: '#df2a20' }
   },
   {
@@ -166,10 +166,11 @@ const items = configs.map((config, index) => {
   depth.position.set(.018, -.02, -.055); depth.renderOrder = 1;
   const logo = new THREE.Mesh(geometry, logoMaterial); logo.renderOrder = 2;
   group.add(depth, logo); scene.add(group);
+  const baseScale = LOGO_SCALE * (config.scaleBoost ?? 1);
   return {
     ...config, group, logoMaterial, depthMaterial, materials: [depthMaterial, logoMaterial],
-    base: new THREE.Vector3(), screen: { x: 0, y: 0, radius: 0 },
-    scale: LOGO_SCALE, target: LOGO_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
+    base: new THREE.Vector3(), screen: { x: 0, y: 0, radius: 0 }, baseScale,
+    scale: baseScale, target: baseScale, phase: index * TAU / 3, blur: 0, glitch: 0
   };
 });
 
@@ -389,9 +390,10 @@ function updateLinks() {
 }
 
 window.__CATALOG_STATE__ = {
-  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, logoScale: LOGO_SCALE, renderer: 'Three.js WebGL',
+  scales: {}, blurs: {}, glitches: {}, cameraPitch: 0, logoScale: LOGO_SCALE, renderer: 'Three.js WebGL',
   style: 'jewel-metallic-logos', metallicLogos: true, plaques: false, hemispheres: false,
   logoTreatment: 'crisp-beveled-metal', pixelLogos: false, metalLayers: 2,
+  frontalLogos: true, singlePlane: true, klappScaleBoost: 1.3,
   rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
@@ -412,11 +414,8 @@ function renderAt(t, dt = 0, snap = false) {
     item.group.position.copy(item.base);
     if (!reducedMotion.matches) {
       item.group.position.y += Math.sin(phase + item.phase) * .025;
-      item.group.rotation.y = Math.sin(phase + item.phase) * .018;
-      item.group.rotation.x = Math.cos(phase + item.phase) * .007;
-    } else {
-      item.group.rotation.set(0, 0, 0);
     }
+    item.group.rotation.set(0, 0, 0);
     item.blur = Math.pow(Math.max(0, Math.sin(phase * (index + 2) + item.phase + .6)), 22) * .82;
     item.glitch = Math.pow(Math.max(0, Math.sin(phase * (index + 3) + item.phase - .8)), 30);
     item.scale = snap || captureMode || reducedMotion.matches ? item.target : THREE.MathUtils.damp(item.scale, item.target, 10, dt);
@@ -440,13 +439,13 @@ function renderAt(t, dt = 0, snap = false) {
 
 links.forEach((link, i) => {
   const item = items[i];
-  const activate = () => { item.target = LOGO_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
-  const release = () => { item.target = LOGO_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const activate = () => { item.target = item.baseScale * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const release = () => { item.target = item.baseScale; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
   link.addEventListener('pointerenter', activate);
   link.addEventListener('pointerleave', release);
   link.addEventListener('focus', activate);
   link.addEventListener('blur', release);
-  link.addEventListener('pointerdown', () => { item.target = LOGO_SCALE * 1.035; });
+  link.addEventListener('pointerdown', () => { item.target = item.baseScale * 1.035; });
   link.addEventListener('pointerup', activate);
 });
 let start = performance.now(), previous = start;

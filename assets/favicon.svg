@@ -1,1 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#fefaf0"/><rect x="3" y="3" width="58" height="58" fill="none" stroke="#000" stroke-width="2"/><text x="9" y="39" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="700" fill="#000">G<span fill="#fe3b1f">/</span>P</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="gru">
+  <defs>
+    <linearGradient id="graphite" x1="18" y1="10" x2="110" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3b4046"/>
+      <stop offset="0.48" stop-color="#23272b"/>
+      <stop offset="1" stop-color="#0e1012"/>
+    </linearGradient>
+    <linearGradient id="bevel" x1="22" y1="12" x2="106" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#767d84" stop-opacity="0.72"/>
+      <stop offset="0.42" stop-color="#3d4247" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#050607" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="64" y1="43" x2="64" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f4dfa5"/>
+      <stop offset="0.46" stop-color="#d8b971"/>
+      <stop offset="1" stop-color="#a77d38"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="27" fill="url(#graphite)"/>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="25.5" fill="none" stroke="url(#bevel)" stroke-width="3"/>
+  <text x="64" y="82" text-anchor="middle" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="58" font-weight="700" letter-spacing="-4">gru</text>
+</svg>
