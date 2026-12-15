@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 const DURATION = 12;
+const RAIN_DURATION = DURATION * 2;
 const RADIUS = 1.18;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -40,10 +41,10 @@ const pixelVertex = `
   varying float vLight;varying float vRandom;varying float vLogo;
   void main(){
     vec3 p=position;
-    p.x+=sin(uPhase*13.+aRandom*6.2831853)*.0022;
-    p.y+=cos(uPhase*17.+aRandom*6.2831853)*.0018;
+    p.x+=sin(uPhase*13.+aRandom*6.2831853)*.0022*uGlitch;
+    p.y+=cos(uPhase*17.+aRandom*6.2831853)*.0018*uGlitch;
     float band=step(.76,sin(floor(position.y*31.)+uPhase*19.+aRandom*4.));
-    p.x+=uGlitch*band*(aRandom-.5)*.16;
+    p.x+=uGlitch*band*(aRandom-.5)*.12;
     vec4 mv=modelViewMatrix*vec4(p,1.);
     gl_Position=projectionMatrix*mv;
     gl_PointSize=aSize*(1.+uBlur*1.55)*uViewFactor*uPixelRatio/max(.1,-mv.z);
@@ -134,11 +135,11 @@ const configs = [
 ];
 let totalPixels = 0;
 function hemispherePixels(random) {
-  const points = emptyPixels(), step = .0115;
+  const points = emptyPixels(), step = .0095;
   for (let y = -RADIUS; y <= RADIUS; y += step) {
     for (let x = -RADIUS; x <= RADIUS; x += step) {
-      const px = x + (random() - .5) * step * .34;
-      const py = y + (random() - .5) * step * .34;
+      const px = x + (random() - .5) * step * .24;
+      const py = y + (random() - .5) * step * .24;
       const d2 = px * px + py * py;
       if (d2 > RADIUS * RADIUS) continue;
       const z = Math.sqrt(RADIUS * RADIUS - d2);
@@ -146,7 +147,7 @@ function hemispherePixels(random) {
       const diffuse = Math.max(0, nx * -.34 + ny * .48 + nz * .81);
       const rim = Math.pow(1 - nz, 2) * .15;
       points.positions.push(px, py, z);
-      points.sizes.push(.0128 + random() * .0045);
+      points.sizes.push(.0105 + random() * .0037);
       points.randoms.push(random());
       points.lights.push(Math.min(1, .18 + diffuse * .82 + rim));
     }
@@ -156,7 +157,7 @@ function hemispherePixels(random) {
 function logoPixels(canvas, config, random) {
   const points = emptyPixels(), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const w = config.decal[0], h = config.decal[1], step = .0068, centerY = RADIUS * .08;
+  const w = config.decal[0], h = config.decal[1], step = .0058, centerY = RADIUS * .08;
   for (let y = -h / 2; y <= h / 2; y += step) {
     for (let x = -w / 2; x <= w / 2; x += step) {
       const px = Math.min(canvas.width - 1, Math.max(0, Math.floor((x / w + .5) * canvas.width)));
@@ -165,7 +166,7 @@ function logoPixels(canvas, config, random) {
       const wx = x + (random() - .5) * step * .16, wy = y + centerY;
       const z = Math.sqrt(Math.max(.001, RADIUS * RADIUS - wx * wx - wy * wy)) + .018;
       points.positions.push(wx, wy, z);
-      points.sizes.push(.0075 + random() * .0025);
+      points.sizes.push(.0064 + random() * .0021);
       points.randoms.push(random()); points.lights.push(1);
     }
   }
@@ -274,7 +275,7 @@ function streamGlyph(stream, j, tick) {
 }
 function drawRain(t) {
   const width = innerWidth, height = innerHeight;
-  const phase = t / DURATION, tick = Math.floor(t * 9);
+  const phase = t / RAIN_DURATION, tick = Math.floor(t * 9);
   rainContext.globalAlpha = 1; rainContext.fillStyle = '#000000';
   rainContext.fillRect(0, 0, width, height);
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
@@ -372,25 +373,27 @@ function updateLinks() {
 }
 
 window.__CATALOG_STATE__ = {
-  scales: {}, blurs: {}, cameraPitch: 6, renderer: 'Three.js WebGL',
+  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, renderer: 'Three.js WebGL',
   style: 'matrix-pixel-hemispheres', hemispheres: true,
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
-  straightRain: true, flowAround: false, electronicInterference: true, drawCalls: 0, triangles: 0
+  straightRain: true, flowAround: false, electronicInterference: true,
+  rainSpeedFactor: .5, cycleDuration: RAIN_DURATION, drawCalls: 0, triangles: 0
 };
 function renderAt(t, dt = 0, snap = false) {
   currentTime = t;
   const cycleTime = ((t % DURATION) + DURATION) % DURATION;
+  const rainTime = ((t % RAIN_DURATION) + RAIN_DURATION) % RAIN_DURATION;
   const phase = cycleTime / DURATION * TAU;
-  items.forEach((item, index) => {
+  items.forEach(item => {
     item.group.position.copy(item.base);
     item.blur = 0; item.glitch = 0;
     if (!reducedMotion.matches) {
       item.group.position.y += Math.sin(phase + item.phase) * .025;
       item.group.rotation.y = Math.sin(phase + item.phase) * .018;
       item.group.rotation.x = Math.cos(phase + item.phase) * .007;
-      item.blur = Math.pow(Math.max(0, Math.sin(phase * (index + 2) + item.phase + .6)), 22) * .82;
-      item.glitch = Math.pow(Math.max(0, Math.sin(phase * (index + 3) + item.phase - .8)), 30);
+      item.blur = Math.pow(Math.max(0, Math.sin(phase + item.phase + .6)), 64) * .74;
+      item.glitch = Math.pow(Math.max(0, Math.sin(phase + item.phase - .8)), 96);
     }
     item.scale = snap || captureMode || reducedMotion.matches ? item.target : THREE.MathUtils.damp(item.scale, item.target, 10, dt);
     item.group.scale.setScalar(item.scale);
@@ -401,8 +404,9 @@ function renderAt(t, dt = 0, snap = false) {
     });
     window.__CATALOG_STATE__.scales[item.id] = item.scale;
     window.__CATALOG_STATE__.blurs[item.id] = item.blur;
+    window.__CATALOG_STATE__.glitches[item.id] = item.glitch;
   });
-  updateLinks(); drawRain(cycleTime);
+  updateLinks(); drawRain(rainTime);
   renderer.info.reset();
   renderer.setRenderTarget(null); renderer.clear(true, true, true);
   renderer.render(rainScene, rainCamera);

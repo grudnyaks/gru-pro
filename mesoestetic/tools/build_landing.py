@@ -57,6 +57,7 @@ h1{{font-size:110px;line-height:.9;letter-spacing:-.055em;mix-blend-mode:differe
 .dl a:active{{transform:scale(.97)}}.dl svg{{width:28px;height:28px}}.dl small{{display:block;font-size:11.5px;font-weight:500;opacity:.7}}
 .dl .b1{{background:#fff;color:#000}}.dl .b2{{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06)}}
 .dl.ios .b2{{order:-1;background:#fff;color:#000}}.dl.ios .b1{{background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.35)}}
+.install-qr{{margin:34px auto 0;display:flex;flex-direction:column;align-items:center;gap:12px}}.install-qr .qr-frame{{padding:12px;background:#fff;border-radius:20px}}.install-qr img{{display:block;width:156px;height:156px}}.install-qr small{{color:#9d9d9d;font-size:13px;line-height:1.45}}
 .rows{{border-top:1px solid rgba(255,255,255,.12)}}.row{{display:grid;grid-template-columns:120px 1fr 1.2fr;gap:30px;align-items:center;padding:40px 0;border-bottom:1px solid rgba(255,255,255,.12)}}
 .row b{{font-size:60px;letter-spacing:-.04em}}.row h3{{font-size:34px;letter-spacing:-.03em;transition:color .3s}}.row p{{color:#9d9d9d;font-size:17px;line-height:1.5}}
 .row:hover h3{{background:linear-gradient(90deg,#F57CAC,#24AEEA);-webkit-background-clip:text;background-clip:text;color:transparent}}
@@ -80,7 +81,7 @@ footer{{border-top:1px solid rgba(255,255,255,.1);padding:34px 0 calc(34px + env
 </style></head><body>
 <header class="top"><div class="w">{ME('#fff')}<b>mesoestetic</b><nav><a href="diagnostika/">Диагностика</a><a href="brand/">О бренде</a><a class="cta" href="#download">Скачать</a></nav></div></header>
 <section class="hero"><div class="glow"></div><div class="orbit">{TILES}</div><div class="phone"><div class="scr">{SCR}</div></div><div class="ttl"><h1>главный элемент</h1></div></section>
-<section class="sub" id="download"><div class="w"><p>Приложение-справочник mesoestetic® для косметологов и&nbsp;врачей: {NP}&nbsp;препаратов, {len(L)}&nbsp;линий, протоколы и&nbsp;диагностика — всегда под рукой, даже без интернета.</p>{DL}</div></section>
+<section class="sub" id="download"><div class="w"><p>Приложение-справочник mesoestetic® для косметологов и&nbsp;врачей: {NP}&nbsp;препаратов, {len(L)}&nbsp;линий, протоколы и&nbsp;диагностика — всегда под рукой, даже без интернета.</p>{DL}<div class="install-qr"><div class="qr-frame"><img src="img/qr-install.png" width="156" height="156" alt="QR-код для перехода к установке приложения mesoestetic"></div><small>Наведите камеру телефона<br>для перехода к установке</small></div></div></section>
 <div class="w rows">
 <div class="row rv"><b>01</b><h3>Препараты и составы</h3><p>Эффекты, активы, идеальный клиент, INCI со&nbsp;ссылками на&nbsp;глоссарий. Умный поиск по&nbsp;задаче кожи.</p></div>
 <div class="row rv"><b>02</b><h3>Протоколы</h3><p>{NPR} комбинированных протоколов: кабинет по&nbsp;фазам со&nbsp;временем шагов и&nbsp;домашний уход.</p></div>
