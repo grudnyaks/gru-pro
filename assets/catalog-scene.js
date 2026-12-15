@@ -227,7 +227,6 @@ const GLYPHS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 const RAIN_COLORS = configs.map(config => `rgb(${config.rain.join(',')})`);
 const RAIN_HEAD_COLORS = configs.map(config => `rgb(${config.rain.map(value => Math.round(value + (255 - value) * .42)).join(',')})`);
 const RAIN_SHADOWS = configs.map(config => `rgba(${config.rain.join(',')},.9)`);
-const RAIN_CYCLES = [1, 2, 3, 4];
 const RAIN_STREAM_SIZE = 11;
 let streams = [], rainDpr = 1, rainColumns = 0;
 function resetRain() {
@@ -239,20 +238,19 @@ function resetRain() {
   const columnWidth = 9;
   rainColumns = Math.ceil(width / columnWidth);
   streams = [];
+  const size = RAIN_STREAM_SIZE, cell = size * 1.2;
+  const length = Math.max(12, Math.min(56, Math.floor(height / cell)));
+  const span = length * cell, range = height + span + cell * 2;
+  const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
   for (let column = 0; column < rainColumns; column++) {
+    const columnOffset = random() * range;
     for (let row = 0; row < 2; row++) {
-      const cycles = RAIN_CYCLES[Math.floor(random() * RAIN_CYCLES.length)];
-      const size = RAIN_STREAM_SIZE, cell = size * 1.2;
-      const length = 34 + Math.floor(random() * 54);
-      const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
       const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
-      const span = length * cell;
-      const range = height + span + cell * 2;
       const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
       const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
       streams.push({
         x: column * columnWidth + columnWidth / 2,
-        offset: random() * range, range, cycles,
+        offset: (columnOffset + row * range / 2) % range, range, cycles: 1,
         size, cell, length, glyphs, word, wordStart,
         alpha: .78, seed: Math.floor(random() * 4096)
       });
@@ -262,8 +260,9 @@ function resetRain() {
     Object.assign(window.__CATALOG_STATE__, {
       rainDrops: streams.length, rainStreams: streams.length, rainColumns, rainRenderScale: rainDpr,
       rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
-      rainLayers: 1, rainSpeedCycles: [...RAIN_CYCLES], rainParallax: false,
-      rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE,
+      rainLayers: 1, rainSpeedCycles: [1], rainParallax: false,
+      rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE, rainStreamLength: length,
+      rainUniformSpeed: true, rainDesynchronized: true, rainNoOverlaps: span <= range / 2,
       verticalRain: true, switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9'
     });
   }
@@ -382,8 +381,9 @@ window.__CATALOG_STATE__ = {
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
-  rainLayers: 1, rainSpeedCycles: [...RAIN_CYCLES], rainParallax: false,
+  rainLayers: 1, rainSpeedCycles: [1], rainParallax: false,
   rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE,
+  rainUniformSpeed: true, rainDesynchronized: true,
   straightRain: true, flowAround: false, electronicInterference: true,
   cycleDuration: RAIN_DURATION, drawCalls: 0, triangles: 0
 };
