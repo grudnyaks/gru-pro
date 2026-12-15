@@ -85,7 +85,7 @@ function vQuestion(){
     hint = 'Клиент вместе со специалистом'; text = DIAG.q4.text;
     body = '<p class="small" style="margin-top:6px">' + nb('Нажимайте по порядку: от самой важной (1) до наименее важной (4).') + '</p><div class="opts">'
       + DIAG.q4.items.map(function(it){ return '<button class="opt' + (st.rank[it[0]] ? ' on' : '') + '" data-rank="' + it[0] + '"><span class="l">' + (st.rank[it[0]] || '') + '</span><span>' + nb(it[1]) + '</span></button>'; }).join('')
-      + '</div>' + (st.order.length ? '<button class="reset" data-go="reset">Сбросить порядок</button>' : '');
+      + '</div><button class="reset" data-go="reset"' + (st.order.length ? '' : ' disabled') + '>Сбросить порядок</button>';
     ok = st.order.length === 4;
   } else {
     var q = DIAG.questions.filter(function(x){ return x.id === qid; })[0];
@@ -132,6 +132,10 @@ function actions(card){
 }
 
 var advT = 0;
+function refreshMini(){
+  var t = totals(), mx = Math.max(14, Math.max.apply(null, KEYS.map(function(k){ return t[k]; })) + 4);
+  app.querySelectorAll('.mini .syr').forEach(function(s, i){ s.style.setProperty('--lv', (t[KEYS[i]] / mx).toFixed(3)); });
+}
 function autoNext(){
   clearTimeout(advT); var i0 = st.i;
   advT = setTimeout(function(){ if (st.screen !== 'question' || st.i !== i0) return;
@@ -150,15 +154,32 @@ app.addEventListener('click', function(e){
   if (x.dataset.ans){ var p = x.dataset.ans.split(':'); st.a[p[0]] = p[1];
     // ответ выбран — шприцы перетекают на новые уровни без перерисовки экрана
     app.querySelectorAll('.opt').forEach(function(o){ o.classList.toggle('on', o === x); });
-    var t = totals(), mx = Math.max(14, Math.max.apply(null, KEYS.map(function(k){ return t[k]; })) + 4);
-    app.querySelectorAll('.mini .syr').forEach(function(s, i){ s.style.setProperty('--lv', (t[KEYS[i]] / mx).toFixed(3)); });
+    refreshMini();
     var nx = app.querySelector('[data-go="next"]'); if (nx) nx.disabled = false; save();
     autoNext(); return; }
-  if (x.dataset.rank){ var k = x.dataset.rank; if (!st.rank[k]){ st.order.push(k); st.rank[k] = st.order.length; } render(false); if (st.order.length === 4) autoNext(); return; }
+  if (x.dataset.rank){
+    var k = x.dataset.rank;
+    if (!st.rank[k]){
+      st.order.push(k); st.rank[k] = st.order.length;
+      x.classList.add('on'); x.querySelector('.l').textContent = st.rank[k];
+      refreshMini();
+      var rankNext = app.querySelector('[data-go="next"]'); if (rankNext) rankNext.disabled = st.order.length !== 4;
+      var rankReset = app.querySelector('[data-go="reset"]'); if (rankReset) rankReset.disabled = false;
+      save();
+    }
+    if (st.order.length === 4) autoNext();
+    return;
+  }
   if (x.dataset.tab){ st.tab = +x.dataset.tab; var y = window.scrollY; render(false); window.scrollTo(0, y); return; }
   var a = x.dataset.go;
   if (a === 'start'){ st.screen = 'question'; st.i = 0; }
-  else if (a === 'reset'){ st.rank = {}; st.order = []; render(false); return; }
+  else if (a === 'reset'){
+    clearTimeout(advT); st.rank = {}; st.order = [];
+    app.querySelectorAll('[data-rank]').forEach(function(o){ o.classList.remove('on'); o.querySelector('.l').textContent = ''; });
+    refreshMini();
+    var resetNext = app.querySelector('[data-go="next"]'); if (resetNext) resetNext.disabled = true;
+    x.disabled = true; save(); return;
+  }
   else if (a === 'back'){ if (st.i > 0) st.i--; }
   else if (a === 'next'){ if (st.i < STEPS.length - 1) st.i++; else { st.screen = 'result'; st.tab = 0; } }
   else if (a === 'edit'){ st.screen = 'question'; st.i = 0; }
