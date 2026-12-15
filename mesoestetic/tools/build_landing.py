@@ -88,7 +88,7 @@ footer{{border-top:1px solid rgba(255,255,255,.1);padding:34px 0 calc(34px + env
 <div class="row rv"><b>04</b><h3>Академия</h3><p>Тесты-ситуации из&nbsp;практики, медали и&nbsp;сертификат специалиста.</p></div></div>
 <section class="end"><div class="w rv">{ME('#fff')}<h2>для экспертов<br>в&nbsp;уходе за&nbsp;кожей</h2>{DL}
 <p class="note">Доступ по&nbsp;коду — запросите у&nbsp;куратора:<br><a href="mailto:s.gru-pro@yandex.ru">s.gru-pro@yandex.ru</a> · Telegram <a href="https://t.me/gru_s">@gru_s</a></p></div></section>
-<footer><div class="w"><span>ООО «Бьюти Альянс» — эксклюзивный дистрибьютор mesoestetic® в&nbsp;России<br>Москва, Огородный проезд, 16/1, стр.&nbsp;4, офис 1212 · +7 (495) 960-14-36</span><span><a href="../">Все приложения</a> · <a href="brand/">О бренде</a> · <a href="diagnostika/">Диагностика</a></span></div></footer>
+<footer><div class="w"><span><a href="../">Все приложения</a> · <a href="brand/">О бренде</a> · <a href="diagnostika/">Диагностика</a></span></div></footer>
 <div class="modal" id="ios" role="dialog" aria-modal="true" aria-label="Установка на iPhone"><div class="sheet"><button class="x" aria-label="Закрыть">×</button>
 <h3>Установка на iPhone</h3><p class="s">Справочник ставится на экран «Домой» как приложение — без App Store.</p>
 <ol><li><span>Откройте <b>справочник</b> по ссылке ниже в&nbsp;Safari</span></li><li><span>Нажмите «Поделиться» <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M5 11v9h14v-9"/></svg> внизу экрана</span></li><li><span>Выберите «На экран „Домой“» и&nbsp;нажмите «Добавить»</span></li></ol>

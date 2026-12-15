@@ -19,8 +19,6 @@ pr = ''.join(f'<div class="glass rv" style="--d:{i * 80}ms"><i>0{i + 1}</i><h3>{
 gal = [('building', 'Штаб-квартира mesoestetic Pharma Group, Виладеканс'), ('prod015', 'Производственный цех'), ('prod007', 'Чистая зона'), ('prod017', 'Линия фасовки'),
        ('prod024', 'Наполнение флаконов'), ('prod025', 'Производство ампул'), ('sunset', 'Кампус компании на закате')]
 galh = ''.join(f'<figure class="g{i}"><img src="../img/brand/{k}.webp" alt="{E(c)}" loading="lazy"><figcaption>{E(c)}</figcaption></figure>' for i, (k, c) in enumerate(gal))
-ct = A['contact']
-
 out = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>О бренде mesoestetic — фармацевтическая лаборатория с 1985 года</title>
@@ -85,7 +83,7 @@ h1{{font-size:38px}}.lead{{font-size:19px}}.sec{{padding:70px 0}}.facts{{grid-te
 <section class="sec" style="padding-top:0"><div class="w"><span class="mono">04 · Собственное производство</span><h1 class="rv">От молекулы<br>до&nbsp;флакона</h1><p class="lead m rv">{nb(A['production'])}</p>
 <div class="gal rv">{galh}</div><div class="sun glass rv"><b>100%</b><p>{nb(A['sustain'])}</p></div></div></section>
 <div class="back"><a href="../">Скачать справочник специалиста</a></div>
-<footer><div class="w"><b style="color:#fff">{E(ct[0])}</b><br>{E(ct[1].splitlines()[0])}<br>+7 (495) 960-14-36 · mesoestetic@beauty-a.ru</div></footer>
+<footer><div class="w"><a href="../../">Все приложения</a> · <a href="../">Mesoestetic</a> · <a href="../diagnostika/">Диагностика</a></div></footer>
 <script>
 (function(){{
   var rv = document.querySelectorAll('.rv');
