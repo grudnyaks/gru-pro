@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 const DURATION = 12;
-const RAIN_DURATION = DURATION * 2;
+const RAIN_DURATION = DURATION * 5;
 const RADIUS = 1.18;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
