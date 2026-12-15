@@ -4,7 +4,11 @@ const DURATION = 12;
 const RAIN_TICK_RATE = 10;
 const RAIN_BASE_CELLS_PER_SECOND = 10;
 const RADIUS = 1.18;
-const SPHERE_SCALE = 1.5;
+const PLAQUE_SCALE = 1.5 * .75;
+const PLAQUE_WIDTH = RADIUS * 2;
+const PLAQUE_HEIGHT = 1.58;
+const PLAQUE_CORNER_RADIUS = .3;
+const PLAQUE_DEPTH = .14;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
@@ -136,22 +140,28 @@ const configs = [
   { id: 'meso', color: '#f4f4f1', rain: [244, 244, 241], logoColor: '#050505', logo: mesoLogo, decal: [1.02, 1.02] }
 ];
 let totalPixels = 0;
-function hemispherePixels(random) {
+function roundedPlaqueDistance(x, y) {
+  const qx = Math.abs(x) - (PLAQUE_WIDTH / 2 - PLAQUE_CORNER_RADIUS);
+  const qy = Math.abs(y) - (PLAQUE_HEIGHT / 2 - PLAQUE_CORNER_RADIUS);
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - PLAQUE_CORNER_RADIUS;
+}
+function plaquePixels(random) {
   const points = emptyPixels(), step = .0095;
-  for (let y = -RADIUS; y <= RADIUS; y += step) {
-    for (let x = -RADIUS; x <= RADIUS; x += step) {
+  const halfWidth = PLAQUE_WIDTH / 2, halfHeight = PLAQUE_HEIGHT / 2;
+  for (let y = -halfHeight; y <= halfHeight; y += step) {
+    for (let x = -halfWidth; x <= halfWidth; x += step) {
       const px = x + (random() - .5) * step * .24;
       const py = y + (random() - .5) * step * .24;
-      const d2 = px * px + py * py;
-      if (d2 > RADIUS * RADIUS) continue;
-      const z = Math.sqrt(RADIUS * RADIUS - d2);
-      const nx = px / RADIUS, ny = py / RADIUS, nz = z / RADIUS;
-      const diffuse = Math.max(0, nx * -.34 + ny * .48 + nz * .81);
-      const rim = Math.pow(1 - nz, 2) * .15;
+      const distance = roundedPlaqueDistance(px, py);
+      if (distance > 0) continue;
+      const bevel = THREE.MathUtils.smoothstep(-distance, 0, .12);
+      const z = .018 + (PLAQUE_DEPTH - .018) * bevel;
+      const diffuse = THREE.MathUtils.clamp(.7 - px / halfWidth * .12 + py / halfHeight * .15, 0, 1);
+      const edgeShade = (1 - bevel) * .28;
       points.positions.push(px, py, z);
       points.sizes.push(.0105 + random() * .0037);
       points.randoms.push(random());
-      points.lights.push(Math.min(1, .18 + diffuse * .82 + rim));
+      points.lights.push(THREE.MathUtils.clamp(.18 + diffuse * .82 - edgeShade, 0, 1));
     }
   }
   return points;
@@ -166,8 +176,7 @@ function logoPixels(canvas, config, random) {
       const py = Math.min(canvas.height - 1, Math.max(0, Math.floor((.5 - y / h) * canvas.height)));
       if (data[(py * canvas.width + px) * 4 + 3] < 100) continue;
       const wx = x + (random() - .5) * step * .16, wy = y + centerY;
-      const z = Math.sqrt(Math.max(.001, RADIUS * RADIUS - wx * wx - wy * wy)) + .018;
-      points.positions.push(wx, wy, z);
+      points.positions.push(wx, wy, PLAQUE_DEPTH + .018);
       points.sizes.push(.0064 + random() * .0021);
       points.randoms.push(random()); points.lights.push(1);
     }
@@ -179,7 +188,7 @@ const items = configs.map((config, index) => {
   const group = new THREE.Group();
   const surfaceMaterial = pixelMaterial(config.color);
   const logoMaterial = pixelMaterial(config.logoColor, true);
-  const surfaceData = hemispherePixels(random);
+  const surfaceData = plaquePixels(random);
   const logoData = logoPixels(config.logo(), config, random);
   totalPixels += surfaceData.sizes.length + logoData.sizes.length;
   const surface = new THREE.Points(geometryFrom(surfaceData), surfaceMaterial);
@@ -189,7 +198,7 @@ const items = configs.map((config, index) => {
   return {
     ...config, group, surfaceMaterial, logoMaterial,
     base: new THREE.Vector3(), screen: { x: 0, y: 0, radius: 0 },
-    scale: SPHERE_SCALE, target: SPHERE_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
+    scale: PLAQUE_SCALE, target: PLAQUE_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
   };
 });
 
@@ -229,7 +238,9 @@ const GLYPHS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 const RAIN_COLORS = configs.map(config => `rgb(${config.rain.join(',')})`);
 const RAIN_HEAD_COLORS = configs.map(config => `rgb(${config.rain.map(value => Math.round(value + (255 - value) * .42)).join(',')})`);
 const RAIN_SHADOWS = configs.map(config => `rgba(${config.rain.join(',')},.9)`);
-const RAIN_STREAM_SIZE = 11;
+const RAIN_BASE_STREAM_SIZE = 11;
+const RAIN_GLYPH_SCALE = 1.3;
+const RAIN_STREAM_SIZE = RAIN_BASE_STREAM_SIZE * RAIN_GLYPH_SCALE;
 const RAIN_COLUMN_WIDTH = 18;
 const RAIN_MAX_STREAM_LENGTH = 36;
 const RAIN_DEPTHS = [
@@ -247,7 +258,7 @@ function resetRain() {
   const columnWidth = RAIN_COLUMN_WIDTH;
   rainColumns = Math.ceil(width / columnWidth);
   streams = [];
-  const baseSpeed = RAIN_STREAM_SIZE * 1.2 * RAIN_BASE_CELLS_PER_SECOND;
+  const baseSpeed = RAIN_BASE_STREAM_SIZE * 1.2 * RAIN_BASE_CELLS_PER_SECOND;
   for (let column = 0; column < rainColumns; column++) {
     const depthIndex = Math.floor(random() * RAIN_DEPTHS.length);
     const depth = RAIN_DEPTHS[depthIndex];
@@ -278,7 +289,8 @@ function resetRain() {
       rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
       rainLayers: RAIN_DEPTHS.length, rainParallax: true, rainDepth: true,
       rainDepths: RAIN_DEPTHS.map(depth => ({ ...depth })),
-      rainUniformSize: false, rainStreamSize: RAIN_STREAM_SIZE,
+      rainUniformSize: false, rainBaseStreamSize: RAIN_BASE_STREAM_SIZE,
+      rainGlyphScale: RAIN_GLYPH_SCALE, rainStreamSize: RAIN_STREAM_SIZE,
       rainStreamSizes: RAIN_DEPTHS.map(depth => RAIN_STREAM_SIZE * depth.scale),
       rainStreamLength: RAIN_MAX_STREAM_LENGTH, rainColumnWidth: RAIN_COLUMN_WIDTH,
       rainUniformSpeed: false, rainVariableSpeedShare: .5,
@@ -363,7 +375,7 @@ function resize() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   verticalLayout = width <= 640 || camera.aspect < .95;
-  const spacing = RADIUS * (verticalLayout ? 3.03 : 3.15);
+  const spacing = verticalLayout ? PLAQUE_HEIGHT * PLAQUE_SCALE * 1.5 : RADIUS * 3.15;
   const fitSpacing = RADIUS * (verticalLayout ? 2.58 : 2.78);
   items.forEach((item, i) => {
     const offset = i - 1;
@@ -396,25 +408,33 @@ function updateLinks() {
   items.forEach((item, i) => {
     item.group.updateMatrixWorld(true);
     projected.setFromMatrixPosition(item.group.matrixWorld).project(camera);
-    edge.set(RADIUS, 0, 0).applyMatrix4(item.group.matrixWorld).project(camera);
     const x = (projected.x * .5 + .5) * width;
     const y = (-projected.y * .5 + .5) * height;
-    const radius = Math.max(44, Math.abs(edge.x - projected.x) * width * .5);
+    edge.set(PLAQUE_WIDTH / 2, 0, 0).applyMatrix4(item.group.matrixWorld).project(camera);
+    const halfWidth = Math.max(44, Math.abs(edge.x - projected.x) * width * .5);
+    edge.set(0, PLAQUE_HEIGHT / 2, 0).applyMatrix4(item.group.matrixWorld).project(camera);
+    const halfHeight = Math.max(32, Math.abs(edge.y - projected.y) * height * .5);
     const link = links[i];
-    link.style.width = link.style.height = `${radius * 2}px`;
-    link.style.transform = `translate3d(${x - radius}px,${y - radius}px,0)`;
-    item.screen.x = x; item.screen.y = y; item.screen.radius = radius;
+    link.style.width = `${halfWidth * 2}px`;
+    link.style.height = `${halfHeight * 2}px`;
+    link.style.transform = `translate3d(${x - halfWidth}px,${y - halfHeight}px,0)`;
+    item.screen.x = x; item.screen.y = y;
+    item.screen.radius = Math.max(halfWidth, halfHeight);
+    item.screen.width = halfWidth * 2; item.screen.height = halfHeight * 2;
   });
 }
 
 window.__CATALOG_STATE__ = {
-  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, sphereScale: SPHERE_SCALE, renderer: 'Three.js WebGL',
-  style: 'matrix-pixel-hemispheres', hemispheres: true,
+  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, plaqueScale: PLAQUE_SCALE, renderer: 'Three.js WebGL',
+  style: 'matrix-pixel-rounded-plaques', plaques: true, hemispheres: false,
+  plaqueScaleChange: .75,
+  plaqueSize: { width: PLAQUE_WIDTH * PLAQUE_SCALE, height: PLAQUE_HEIGHT * PLAQUE_SCALE, cornerRadius: PLAQUE_CORNER_RADIUS * PLAQUE_SCALE },
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
   rainLayers: RAIN_DEPTHS.length, rainParallax: true, rainDepth: true,
-  rainUniformSize: false, rainStreamSize: RAIN_STREAM_SIZE,
+  rainUniformSize: false, rainBaseStreamSize: RAIN_BASE_STREAM_SIZE,
+  rainGlyphScale: RAIN_GLYPH_SCALE, rainStreamSize: RAIN_STREAM_SIZE,
   rainUniformSpeed: false, rainVariableSpeedShare: .5, rainDesynchronized: true,
   rainMotion: 'continuous-streams', rainTickRate: RAIN_TICK_RATE,
   rainHeadCellsPerSecond: RAIN_BASE_CELLS_PER_SECOND,
@@ -457,13 +477,13 @@ function renderAt(t, dt = 0, snap = false) {
 
 links.forEach((link, i) => {
   const item = items[i];
-  const activate = () => { item.target = SPHERE_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
-  const release = () => { item.target = SPHERE_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const activate = () => { item.target = PLAQUE_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const release = () => { item.target = PLAQUE_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
   link.addEventListener('pointerenter', activate);
   link.addEventListener('pointerleave', release);
   link.addEventListener('focus', activate);
   link.addEventListener('blur', release);
-  link.addEventListener('pointerdown', () => { item.target = SPHERE_SCALE * 1.035; });
+  link.addEventListener('pointerdown', () => { item.target = PLAQUE_SCALE * 1.035; });
   link.addEventListener('pointerup', activate);
 });
 let start = performance.now(), previous = start;

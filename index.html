@@ -24,21 +24,21 @@
     .webgl #rain,.webgl #scene{opacity:1}
     .catalog{position:fixed;inset:0;z-index:2;visibility:hidden}
     .webgl .catalog{visibility:visible}
-    .orb{position:absolute;top:0;left:0;display:block;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .orb{position:absolute;top:0;left:0;display:block;border-radius:clamp(22px,3vw,42px);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .orb:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:8px;box-shadow:0 0 32px rgba(255,255,255,.16)}
-    .fallback{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:repeat(3,auto);place-content:center;align-items:center;gap:clamp(28px,5vw,88px);padding:max(32px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom))}
+    .fallback{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:repeat(3,auto);place-content:center;align-items:center;justify-items:center;gap:clamp(28px,5vw,88px);padding:max(32px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom))}
     .webgl .fallback{display:none}
-    .fallback-orb{--size:clamp(170px,19vw,300px);position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:1;border-radius:50%;text-decoration:none;box-shadow:0 0 60px rgba(255,255,255,.1);transition:transform .28s var(--ease)}
+    .fallback-orb{--size:clamp(128px,14.25vw,225px);position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:2.36/1.58;border-radius:calc(var(--size)*.13);text-decoration:none;box-shadow:0 0 60px rgba(255,255,255,.1);transition:transform .28s var(--ease)}
     .fallback-orb:hover{transform:scale(1.09)}
-    .fallback-orb.klapp{color:#fff;background:radial-gradient(circle at 30% 20%,#ff8a7f 0,#ff4438 35%,#b51912 68%,#390300 100%);box-shadow:0 0 70px rgba(255,68,56,.2)}
-    .fallback-orb.trust{color:var(--gold);background:radial-gradient(circle at 30% 20%,#5a5a5a 0,#202020 40%,#050505 78%,#000 100%);box-shadow:0 0 70px rgba(199,161,90,.16)}
-    .fallback-orb.meso{color:#080808;background:radial-gradient(circle at 30% 20%,#fff 0,#f4f4f1 43%,#a9a9a5 78%,#565654 100%);box-shadow:0 0 70px rgba(255,255,255,.16)}
+    .fallback-orb.klapp{color:#fff;background:linear-gradient(145deg,#ff7167 0,#df2a20 48%,#8f130d 100%);box-shadow:0 0 70px rgba(255,68,56,.2)}
+    .fallback-orb.trust{color:var(--gold);background:linear-gradient(145deg,#444 0,#202020 52%,#050505 100%);box-shadow:0 0 70px rgba(199,161,90,.16)}
+    .fallback-orb.meso{color:#080808;background:linear-gradient(145deg,#fff 0,#f4f4f1 52%,#b5b5b0 100%);box-shadow:0 0 70px rgba(255,255,255,.16)}
     .fallback-logo{display:grid;place-items:center;width:58%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
     .klapp .fallback-logo{width:66%;font-size:calc(var(--size)*.19);font-weight:700;line-height:.88;letter-spacing:-.065em;text-align:center}
     .klapp .fallback-logo small{display:block;margin-top:calc(var(--size)*.035);font-size:calc(var(--size)*.047);font-weight:400;letter-spacing:.43em;padding-left:.43em}
     .fallback-logo svg{display:block;width:100%;height:auto}
-    @media(max-width:640px){.fallback{grid-template-columns:1fr;gap:20px}.fallback-orb{--size:clamp(108px,35vw,150px)}}
-    @media(max-height:560px) and (max-width:640px){.fallback{gap:14px}.fallback-orb{--size:104px}}
+    @media(max-width:640px){.fallback{grid-template-columns:1fr;gap:20px}.fallback-orb{--size:clamp(82px,26.25vw,112px)}}
+    @media(max-height:560px) and (max-width:640px){.fallback{gap:14px}.fallback-orb{--size:78px}}
     @media(prefers-reduced-motion:reduce){.fallback-orb{transition:none}.fallback-orb:hover{transform:none}}
   </style>
   <script type="importmap">{"imports":{"three":"./assets/three.module.min.js","three/addons/":"./assets/addons/"}}</script>
