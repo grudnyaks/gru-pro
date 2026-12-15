@@ -15,80 +15,52 @@
   <link rel="canonical" href="https://gru-pro.ru/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <style>
-    :root{
-      --primitive-black:#000;--primitive-black:oklch(from #000 l c h);
-      --primitive-white:#fff;--primitive-white:oklch(from #fff l c h);
-      --primitive-gold:#f39c12;--primitive-gold:oklch(from #f39c12 l c h);
-      --primitive-red:#fb3c64;--primitive-red:oklch(from #fb3c64 l c h);
-      --page:var(--primitive-black);--logo-white:var(--primitive-white);
-      --logo-gold:var(--primitive-gold);--logo-red:var(--primitive-red);
-      --ease:cubic-bezier(.2,.8,.2,1)
-    }
+    :root{color-scheme:dark;--black:#000;--red:#ff4438;--gold:#c7a15a;--white:#f4f4f1;--ease:cubic-bezier(.2,.8,.2,1)}
     *{box-sizing:border-box}
-    html{min-width:280px;min-height:100%;background:var(--page)}
-    body{margin:0;min-width:280px;min-height:100vh;min-height:100dvh;background:var(--page);color:var(--logo-white);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-    .stage{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(32px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));overflow:hidden}
-    .catalog{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;align-items:center;gap:clamp(28px,5vw,88px)}
-    .orb{
-      --size:clamp(170px,19vw,300px);--accent:var(--logo-white);--rgb:255,255,255;
-      position:relative;display:block;width:var(--size);aspect-ratio:1;border-radius:50%;text-decoration:none;cursor:pointer;isolation:isolate;
-      transform:translateZ(0) scale(1);transition:transform .28s var(--ease);
-      -webkit-tap-highlight-color:transparent
-    }
-    .trust{--accent:var(--logo-gold);--rgb:243,156,18}
-    .meso{--accent:var(--logo-red);--rgb:251,60,100}
-    .aura{position:absolute;inset:-13%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 48%,rgba(var(--rgb),.2) 61%,rgba(var(--rgb),.07) 68%,transparent 75%);filter:blur(13px);opacity:.58;transition:opacity .25s ease-out}
-    .sphere{
-      position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(var(--rgb),.42);border-radius:50%;
-      background:
-        radial-gradient(circle at 29% 19%,rgba(255,255,255,.26) 0,rgba(255,255,255,.075) 17%,transparent 36%),
-        radial-gradient(circle at 68% 76%,rgba(var(--rgb),.2) 0,transparent 43%),
-        radial-gradient(circle at 37% 29%,#292929 0,#101010 31%,#060606 55%,#010101 78%,#000 100%);
-      box-shadow:inset 8px 9px 18px rgba(255,255,255,.055),inset -22px -26px 38px rgba(0,0,0,.96),inset 0 0 28px rgba(var(--rgb),.08),0 18px 40px rgba(0,0,0,.8),0 0 20px rgba(var(--rgb),.13)
-    }
-    .sphere::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(138deg,rgba(255,255,255,.17) 0,rgba(255,255,255,.025) 24%,transparent 42%,transparent 69%,rgba(255,255,255,.045) 100%);box-shadow:inset 0 1px 1px rgba(255,255,255,.26)}
-    .sphere::after{
-      content:"";position:absolute;inset:-1px;padding:2px;border-radius:inherit;pointer-events:none;
-      background:conic-gradient(from 205deg,rgba(var(--rgb),.12),rgba(var(--rgb),.96) 17%,#fff 22%,rgba(var(--rgb),.28) 34%,rgba(var(--rgb),.1) 54%,rgba(var(--rgb),.88) 82%,rgba(var(--rgb),.16));
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
-      filter:drop-shadow(0 0 5px rgba(var(--rgb),.7));opacity:.84;transition:opacity .25s ease-out
-    }
-    .logo{position:relative;z-index:1;display:grid;place-items:center;width:58%;color:var(--accent);filter:drop-shadow(0 3px 4px #000) drop-shadow(0 0 7px rgba(var(--rgb),.24));transform:translateY(-1%);pointer-events:none}
-    .klapp .logo{width:66%;font-family:"Arial Narrow",Arial,Helvetica,sans-serif;font-size:calc(var(--size)*.19);font-weight:700;line-height:.88;letter-spacing:-.065em;text-align:center}
-    .klapp .logo small{display:block;margin-top:calc(var(--size)*.035);font-size:calc(var(--size)*.047);font-weight:400;line-height:1;letter-spacing:.43em;padding-left:.43em}
-    .logo svg{display:block;width:100%;height:auto}
-    .trust .logo{width:55%}.meso .logo{width:53%}
-    .orb:hover{transform:translateZ(0) scale(1.09)}
-    .orb:hover .aura,.orb:focus-visible .aura{opacity:1}
-    .orb:hover .sphere::after,.orb:focus-visible .sphere::after{opacity:1}
-    .orb:active{transform:translateZ(0) scale(1.035);transition-duration:.1s}
-    .orb:focus-visible{outline:2px solid var(--accent);outline-offset:12px}
-    @media(max-width:640px){
-      .stage{padding-top:max(24px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
-      .catalog{grid-template-columns:1fr;gap:20px}
-      .orb{--size:clamp(108px,35vw,150px)}
-      .orb:hover{transform:translateZ(0) scale(1.055)}
-    }
-    @media(max-height:560px) and (max-width:640px){.catalog{gap:14px}.orb{--size:104px}.stage{padding-top:20px;padding-bottom:20px}}
-    @media(prefers-reduced-motion:reduce){.orb,.aura,.sphere::after{transition:none}.orb:hover,.orb:active{transform:none}}
+    html,body{margin:0;min-width:280px;min-height:100%;background:var(--black);overflow:hidden}
+    body{min-height:100vh;min-height:100dvh;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+    #scene{position:fixed;inset:0;display:block;width:100%;height:100%;opacity:0;pointer-events:none}
+    .webgl #scene{opacity:1}
+    .catalog{position:fixed;inset:0;z-index:2;visibility:hidden}
+    .webgl .catalog{visibility:visible}
+    .orb{position:absolute;top:0;left:0;display:block;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .orb:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:8px;box-shadow:0 0 32px rgba(255,255,255,.16)}
+    #sound{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:4;display:grid;place-items:center;width:42px;height:42px;padding:11px;border:1px solid rgba(255,255,255,.1);border-radius:50%;color:rgba(255,255,255,.48);background:rgba(8,10,18,.26);backdrop-filter:blur(10px);cursor:pointer;opacity:.58;transition:opacity .25s,color .25s,border-color .25s,box-shadow .25s;-webkit-tap-highlight-color:transparent}
+    #sound:hover,#sound:focus-visible,#sound.on{color:#fff;opacity:1;border-color:rgba(255,255,255,.24)}
+    #sound.on{box-shadow:0 0 24px rgba(111,139,207,.16)}
+    #sound:focus-visible{outline:2px solid rgba(255,255,255,.72);outline-offset:4px}
+    #sound svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+    #sound .waves{opacity:0}#sound.on .waves{opacity:1}#sound .cross{opacity:1}#sound.on .cross{opacity:0}
+    .fallback{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:repeat(3,auto);place-content:center;align-items:center;gap:clamp(28px,5vw,88px);padding:max(32px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom))}
+    .webgl .fallback{display:none}
+    .fallback-orb{--size:clamp(170px,19vw,300px);position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:1;border-radius:50%;text-decoration:none;box-shadow:0 0 60px rgba(255,255,255,.1);transition:transform .28s var(--ease)}
+    .fallback-orb:hover{transform:scale(1.09)}
+    .fallback-orb.klapp{color:#fff;background:radial-gradient(circle at 30% 20%,#ff8a7f 0,#ff4438 35%,#b51912 68%,#390300 100%);box-shadow:0 0 70px rgba(255,68,56,.2)}
+    .fallback-orb.trust{color:var(--gold);background:radial-gradient(circle at 30% 20%,#5a5a5a 0,#202020 40%,#050505 78%,#000 100%);box-shadow:0 0 70px rgba(199,161,90,.16)}
+    .fallback-orb.meso{color:#080808;background:radial-gradient(circle at 30% 20%,#fff 0,#f4f4f1 43%,#a9a9a5 78%,#565654 100%);box-shadow:0 0 70px rgba(255,255,255,.16)}
+    .fallback-logo{display:grid;place-items:center;width:58%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+    .klapp .fallback-logo{width:66%;font-size:calc(var(--size)*.19);font-weight:700;line-height:.88;letter-spacing:-.065em;text-align:center}
+    .klapp .fallback-logo small{display:block;margin-top:calc(var(--size)*.035);font-size:calc(var(--size)*.047);font-weight:400;letter-spacing:.43em;padding-left:.43em}
+    .fallback-logo svg{display:block;width:100%;height:auto}
+    @media(max-width:640px){.fallback{grid-template-columns:1fr;gap:20px}.fallback-orb{--size:clamp(108px,35vw,150px)}}
+    @media(max-height:560px) and (max-width:640px){.fallback{gap:14px}.fallback-orb{--size:104px}}
+    @media(prefers-reduced-motion:reduce){.fallback-orb{transition:none}.fallback-orb:hover{transform:none}}
   </style>
+  <script type="importmap">{"imports":{"three":"./assets/three.module.min.js","three/addons/":"./assets/addons/"}}</script>
 </head>
 <body>
-  <main class="stage">
-    <nav class="catalog" aria-label="Каталог приложений">
-      <a class="orb klapp" href="klapp-pro/" aria-label="Перейти к приложению KLAPP Pro">
-        <span class="aura" aria-hidden="true"></span>
-        <span class="sphere"><span class="logo" aria-hidden="true">KLAPP<small>PRO</small></span></span>
-      </a>
-      <a class="orb trust" href="trust-code/" aria-label="Перейти к приложению Код доверия">
-        <span class="aura" aria-hidden="true"></span>
-        <span class="sphere"><span class="logo" aria-hidden="true"><svg viewBox="0 0 128 128" fill="none"><circle cx="64" cy="64" r="49" stroke="currentColor" stroke-width="2.2" opacity=".72"/><path d="M78 40C70 34 60 32 51 35C38 39 30 50 31 63C32 77 44 87 58 87C63 87 68 85 72 82L65 74C62 76 59 77 55 76C47 75 41 69 40 61C39 52 45 45 54 42C61 40 68 43 73 47L78 40Z" fill="currentColor" opacity=".8"/><path d="M50 88C58 94 68 96 77 93C90 89 98 78 97 65C96 51 84 41 70 41C65 41 60 43 56 46L63 54C66 52 69 51 73 52C81 53 87 59 88 67C89 76 83 83 74 86C67 88 60 85 55 81L50 88Z" fill="currentColor" opacity=".65"/><circle cx="64" cy="64" r="5.5" fill="currentColor"/></svg></span></span>
-      </a>
-      <a class="orb meso" href="mesoestetic/" aria-label="Перейти к справочнику mesoestetic">
-        <span class="aura" aria-hidden="true"></span>
-        <span class="sphere"><span class="logo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" fill="none" stroke="currentColor" stroke-width="6"/><text x="11" y="73" font-size="45" font-family="Arial,Helvetica,sans-serif" font-weight="700" fill="currentColor">Me</text><text x="88" y="22" font-size="11" font-family="Arial,Helvetica,sans-serif" font-weight="700" fill="currentColor" text-anchor="end">85</text><text x="12" y="88" font-size="8" font-family="Arial,Helvetica,sans-serif" font-weight="600" fill="currentColor">mesoestetic</text></svg></span></span>
-      </a>
-    </nav>
-  </main>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <nav class="catalog" aria-label="Каталог приложений">
+    <a class="orb klapp" href="klapp-pro/" aria-label="Перейти к приложению KLAPP Pro"></a>
+    <a class="orb trust" href="trust-code/" aria-label="Перейти к приложению Код доверия"></a>
+    <a class="orb meso" href="mesoestetic/" aria-label="Перейти к справочнику mesoestetic"></a>
+  </nav>
+  <div class="fallback" aria-label="Каталог приложений">
+    <a class="fallback-orb klapp" href="klapp-pro/" aria-label="Перейти к приложению KLAPP Pro"><span class="fallback-logo" aria-hidden="true">KLAPP<small>PRO</small></span></a>
+    <a class="fallback-orb trust" href="trust-code/" aria-label="Перейти к приложению Код доверия"><span class="fallback-logo" aria-hidden="true"><svg viewBox="0 0 128 128" fill="none"><circle cx="64" cy="64" r="49" stroke="currentColor" stroke-width="2.2" opacity=".72"/><path d="M78 40C70 34 60 32 51 35C38 39 30 50 31 63C32 77 44 87 58 87C63 87 68 85 72 82L65 74C62 76 59 77 55 76C47 75 41 69 40 61C39 52 45 45 54 42C61 40 68 43 73 47L78 40Z" fill="currentColor" opacity=".9"/><path d="M50 88C58 94 68 96 77 93C90 89 98 78 97 65C96 51 84 41 70 41C65 41 60 43 56 46L63 54C66 52 69 51 73 52C81 53 87 59 88 67C89 76 83 83 74 86C67 88 60 85 55 81L50 88Z" fill="currentColor" opacity=".75"/><circle cx="64" cy="64" r="5.5" fill="currentColor"/></svg></span></a>
+    <a class="fallback-orb meso" href="mesoestetic/" aria-label="Перейти к справочнику mesoestetic"><span class="fallback-logo" aria-hidden="true"><svg viewBox="0 0 100 100"><rect x="4" y="4" width="92" height="92" fill="none" stroke="currentColor" stroke-width="6"/><text x="11" y="73" font-size="45" font-family="Arial,Helvetica,sans-serif" font-weight="700" fill="currentColor">Me</text><text x="88" y="22" font-size="11" font-family="Arial,Helvetica,sans-serif" font-weight="700" fill="currentColor" text-anchor="end">85</text><text x="12" y="88" font-size="8" font-family="Arial,Helvetica,sans-serif" font-weight="600" fill="currentColor">mesoestetic</text></svg></span></a>
+  </div>
+  <button id="sound" type="button" aria-label="Включить космическую музыку" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Z"/><path class="waves" d="M17 8.2a5 5 0 0 1 0 7.6M19.5 5.8a8.2 8.2 0 0 1 0 12.4"/><path class="cross" d="m17 9 5 6m0-6-5 6"/></svg></button>
+  <script type="module" src="assets/catalog-scene.js"></script>
 </body>
 </html>
