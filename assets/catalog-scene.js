@@ -227,14 +227,8 @@ const rainTexture = new THREE.CanvasTexture(rainCanvas);
 rainTexture.colorSpace = THREE.SRGBColorSpace;
 rainTexture.minFilter = THREE.LinearFilter; rainTexture.magFilter = THREE.LinearFilter;
 rainTexture.generateMipmaps = false;
+const GLYPHS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 let streams = [], rainDpr = 1, rainColumns = 0;
-function makePhrase(random, length) {
-  let phrase = '';
-  while ([...phrase].length < length) {
-    phrase += `${phrase ? ' · ' : ''}${WORDS[Math.floor(random() * WORDS.length)]}`;
-  }
-  return [...phrase].slice(0, length);
-}
 function resetRain() {
   const width = innerWidth, height = innerHeight;
   rainDpr = Math.min(devicePixelRatio, 1.5);
@@ -250,22 +244,25 @@ function resetRain() {
       const size = 9.8 + random() * 2.1;
       const cell = size * (1.18 + random() * .12);
       const length = 32 + Math.floor(random() * 56);
-      const phrase = makePhrase(random, length + 1);
+      const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
+      const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
       const span = length * cell;
       const range = height + span + cell * 2;
+      const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
+      const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
       streams.push({
         x: column * columnWidth + columnWidth / 2,
         offset: random() * range, range, cycles: 1 + Math.floor(random() * 2),
-        size, cell, length, phrase,
-        alpha: .56 + random() * .38
+        size, cell, length, glyphs, word, wordStart,
+        alpha: .56 + random() * .38, seed: Math.floor(random() * 4096)
       });
     }
   }
   if (window.__CATALOG_STATE__) {
     Object.assign(window.__CATALOG_STATE__, {
       rainDrops: streams.length, rainStreams: streams.length, rainColumns,
-      rainGlyphs: streams.reduce((sum, stream) => sum + stream.phrase.length, 0),
-      verticalRain: true
+      rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
+      verticalRain: true, switchingGlyphs: true, rainGlyphSet: 'A-Z0-9'
     });
   }
 }
@@ -277,12 +274,17 @@ function rainZone(x, y) {
   });
   return configs[selected].rain;
 }
-function streamGlyph(stream, j) {
-  return stream.phrase[stream.phrase.length - 1 - j] || ' ';
+function streamGlyph(stream, j, tick) {
+  const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
+  if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
+  if (j > 1 && (j * 17 + stream.seed + tick) % 9 === 0) {
+    return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
+  }
+  return stream.glyphs[j];
 }
 function drawRain(t) {
   const width = innerWidth, height = innerHeight;
-  const phase = t / RAIN_DURATION;
+  const phase = t / RAIN_DURATION, tick = Math.floor(t * 9);
   rainContext.globalAlpha = 1; rainContext.fillStyle = '#000000';
   rainContext.fillRect(0, 0, width, height);
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
@@ -305,7 +307,7 @@ function drawRain(t) {
         rainContext.shadowBlur = 0;
         rainContext.fillStyle = `rgba(${color},${stream.alpha * fade})`;
       }
-      rainContext.fillText(streamGlyph(stream, j), x, y);
+      rainContext.fillText(streamGlyph(stream, j, tick), x, y);
     }
   });
   rainContext.shadowBlur = 0; rainContext.globalAlpha = 1;
@@ -384,6 +386,7 @@ window.__CATALOG_STATE__ = {
   style: 'matrix-pixel-hemispheres', hemispheres: true,
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
+  switchingGlyphs: true, rainGlyphSet: 'A-Z0-9',
   straightRain: true, flowAround: false, electronicInterference: true,
   rainSpeedFactor: .5, cycleDuration: RAIN_DURATION, drawCalls: 0, triangles: 0
 };
