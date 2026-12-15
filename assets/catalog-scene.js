@@ -191,26 +191,35 @@ const items = configs.map((config, index) => {
   };
 });
 
-/* Линии KLAPP и Mesoestetic, категории домашнего ухода и профессиональной заботы. */
+/* Только линии и препараты KLAPP и mesoestetic, доверие и назначения косметолога. */
 const WORDS = [
-  'a classic', 'c pure', 'beta glucan', 'immun', 'x-treme', 'exogen',
-  'cell pro', 'hyaluronic', 'retinol mlp', 'asa peel', 'clean&active',
-  'caviar power', 'clinical care', 'mlp cleansing', 'sun protection',
-  'niacinamide', 'problem skin care', 'skin boost', 'skin natural',
-  'skinconcellular', 'stri-pexan', 'ultimate skincare', 'vitamin c',
-  'age element', 'blemiderm', 'cleansing solutions', 'cosmelan',
-  'global antiaging solutions', 'mesopeel', 'melan tran3x', 'mesoprotech',
-  'moisturising solutions', 'sensitive skin solutions', 'skinretin',
-  'tricology', 'woman care solutions', 'доверие', 'экономика',
-  'рекомендации', 'уход', 'забота', 'снятие блоков',
-  'повышение уверенности', 'крем', 'сыворотка', 'маска', 'очищение',
-  'тоник', 'крем для век', 'качественный уход', 'профессиональный уход',
-  'индивидуальный подход', 'бережная забота', 'забота косметолога',
-  'здоровье кожи', 'сияние кожи', 'глубокое увлажнение',
-  'восстановление кожи', 'защита кожи', 'комфорт кожи',
-  'внимание к деталям', 'грамотный подбор', 'персональная схема',
-  'деликатный уход', 'домашний уход', 'поддержание результата',
-  'увлажнение', 'питание', 'ровный тон', 'упругость', 'гладкость'
+  'KLAPP', 'A Classic', 'C Pure', 'Beta Glucan', 'Immun', 'X-treme',
+  'Exogen', 'Cell Pro', 'Hyaluronic', 'Retinol MLP', 'ASA Peel',
+  'Clean & Active', 'Caviar Power', 'Clinical Care', 'MLP Cleansing',
+  'Sun Protection', 'Niacinamide', 'Problem Skin Care', 'Skin Boost',
+  'Skin Natural', 'Skinconcellular', 'Stri-PeXan', 'Ultimate Skincare',
+  'A Classic эффект-маска', 'Beta Glucan крем-уход', 'C Pure очищающая пенка',
+  'Caviar Power императорская сыворотка', 'Hyaluronic дневной крем',
+  'Immun солнцезащитный крем', 'Stri-PeXan сыворотка',
+  'mesoestetic', 'age element', 'blemiderm', 'cleansing solutions',
+  'cosmelan', 'dermamelan', 'global antiaging', 'mesopeel',
+  'melan tran3x', 'mesoprotech', 'moisturising solutions',
+  'sensitive skin solutions', 'skinretin', 'tricology',
+  'woman care solutions', 'age element brightening cream',
+  'age element firming cream', 'proteoglycans ampoules',
+  'antiaging flash ampoules', 'melatonin ampoules', 'aox ferulic',
+  'hydracream fusion', 'hydra-vital light', 'ha densimatrix',
+  'доверие без давления', 'спокойная рекомендация', 'услышать клиента',
+  'понять запрос', 'объяснить варианты', 'согласовать план',
+  'посильный домашний уход', 'рекомендация после процедуры',
+  'назначение косметолога', 'индивидуальный подбор', 'прозрачные назначения',
+  'обоснованные рекомендации', 'забота о клиенте', 'поддержка специалиста',
+  'уверенность косметолога', 'честная консультация', 'доверительный диалог',
+  'выбор клиента', 'сопровождение', 'контроль результата', 'курс процедур',
+  'показания', 'противопоказания', 'активные компоненты', 'состав INCI',
+  'персональная схема', 'поддержание результата', 'здоровье кожи',
+  'комфорт кожи', 'глубокое увлажнение', 'восстановление кожи',
+  'защита кожи', 'сияние кожи', 'ровный тон', 'упругость', 'гладкость'
 ];
 const rainCanvas = document.createElement('canvas');
 const rainContext = rainCanvas.getContext('2d');
@@ -218,8 +227,14 @@ const rainTexture = new THREE.CanvasTexture(rainCanvas);
 rainTexture.colorSpace = THREE.SRGBColorSpace;
 rainTexture.minFilter = THREE.LinearFilter; rainTexture.magFilter = THREE.LinearFilter;
 rainTexture.generateMipmaps = false;
-const GLYPHS = [...'01アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>+*#=/'];
 let streams = [], rainDpr = 1, rainColumns = 0;
+function makePhrase(random, length) {
+  let phrase = '';
+  while ([...phrase].length < length) {
+    phrase += `${phrase ? ' · ' : ''}${WORDS[Math.floor(random() * WORDS.length)]}`;
+  }
+  return [...phrase].slice(0, length);
+}
 function resetRain() {
   const width = innerWidth, height = innerHeight;
   rainDpr = Math.min(devicePixelRatio, 1.5);
@@ -235,24 +250,21 @@ function resetRain() {
       const size = 9.8 + random() * 2.1;
       const cell = size * (1.18 + random() * .12);
       const length = 32 + Math.floor(random() * 56);
-      const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
-      const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
+      const phrase = makePhrase(random, length + 1);
       const span = length * cell;
       const range = height + span + cell * 2;
-      const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
-      const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
       streams.push({
         x: column * columnWidth + columnWidth / 2,
         offset: random() * range, range, cycles: 1 + Math.floor(random() * 2),
-        size, cell, length, glyphs, word, wordStart,
-        alpha: .56 + random() * .38, seed: Math.floor(random() * 4096)
+        size, cell, length, phrase,
+        alpha: .56 + random() * .38
       });
     }
   }
   if (window.__CATALOG_STATE__) {
     Object.assign(window.__CATALOG_STATE__, {
       rainDrops: streams.length, rainStreams: streams.length, rainColumns,
-      rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
+      rainGlyphs: streams.reduce((sum, stream) => sum + stream.phrase.length, 0),
       verticalRain: true
     });
   }
@@ -265,17 +277,12 @@ function rainZone(x, y) {
   });
   return configs[selected].rain;
 }
-function streamGlyph(stream, j, tick) {
-  const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
-  if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
-  if (j > 1 && (j * 17 + stream.seed + tick) % 9 === 0) {
-    return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
-  }
-  return stream.glyphs[j];
+function streamGlyph(stream, j) {
+  return stream.phrase[stream.phrase.length - 1 - j] || ' ';
 }
 function drawRain(t) {
   const width = innerWidth, height = innerHeight;
-  const phase = t / RAIN_DURATION, tick = Math.floor(t * 9);
+  const phase = t / RAIN_DURATION;
   rainContext.globalAlpha = 1; rainContext.fillStyle = '#000000';
   rainContext.fillRect(0, 0, width, height);
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
@@ -298,7 +305,7 @@ function drawRain(t) {
         rainContext.shadowBlur = 0;
         rainContext.fillStyle = `rgba(${color},${stream.alpha * fade})`;
       }
-      rainContext.fillText(streamGlyph(stream, j, tick), x, y);
+      rainContext.fillText(streamGlyph(stream, j), x, y);
     }
   });
   rainContext.shadowBlur = 0; rainContext.globalAlpha = 1;
