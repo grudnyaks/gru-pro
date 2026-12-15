@@ -59,7 +59,7 @@
         </div>
         <div class="secondary-actions">
           <a class="browser-link" href="app/">Открыть веб-версию <span aria-hidden="true">→</span></a>
-          <button class="install-link" type="button" data-open-install="android">Установка и QR</button>
+          <a class="install-link" href="#access">Установка и QR</a>
         </div>
         <p class="hero-note"><span class="key-mark" aria-hidden="true"></span>Учебные разделы открываются по личному ключу, который выдаётся после семинара.</p>
       </div>
@@ -73,13 +73,49 @@
         <figcaption>Практика перед реальной консультацией</figcaption>
       </figure>
     </section>
+
+    <section class="access shell" id="access" aria-labelledby="access-title">
+      <div class="access-heading">
+        <div>
+          <p class="eyebrow">Установка и связь</p>
+          <h2 id="access-title">Всё нужное —<br>на вашем телефоне.</h2>
+        </div>
+        <p>Наведите камеру на QR: откройте страницу установки или вступайте в канал для специалистов, прошедших семинар.</p>
+      </div>
+
+      <div class="qr-zones">
+        <article class="qr-zone">
+          <a class="qr-code" href="https://gru-pro.ru/trust-code/" aria-label="Открыть лендинг «Код доверия»">
+            <img src="assets/qr-trust-code.png" width="444" height="444" alt="QR-код этой страницы">
+          </a>
+          <div class="qr-zone-copy">
+            <p class="qr-number">01 / ПРИЛОЖЕНИЕ</p>
+            <h3>Эта страница</h3>
+            <p>Откройте на телефоне, скачайте Android-версию или добавьте приложение на экран «Домой» iPhone.</p>
+            <button class="zone-action" type="button" data-open-install="android">Инструкция по установке <span aria-hidden="true">→</span></button>
+          </div>
+        </article>
+
+        <article class="qr-zone">
+          <a class="qr-code" href="https://t.me/+KuV7-LTHddU2ZDIy" target="_blank" rel="noopener" aria-label="Открыть Telegram-канал «Код доверия»">
+            <img src="assets/qr-telegram.png" width="786" height="786" alt="QR-код Telegram-канала «Код доверия»">
+          </a>
+          <div class="qr-zone-copy">
+            <p class="qr-number">02 / СООБЩЕСТВО</p>
+            <h3>Telegram-канал</h3>
+            <p>Практика, обновления и связь с тренером — в закрытом канале для участников семинара.</p>
+            <a class="zone-action" href="https://t.me/+KuV7-LTHddU2ZDIy" target="_blank" rel="noopener">Открыть канал <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <div class="shell footer-inner">
       <p>Снимаем блоки специалиста,<br>а не сопротивление клиента.</p>
       <nav class="footer-links" aria-label="Поддержка и установка">
-        <button type="button" data-open-install="android">Установка и QR</button>
+        <a href="#access">Установка и QR</a>
         <a href="https://t.me/gru_s" target="_blank" rel="noopener">Написать тренеру</a>
         <a href="https://gru-pro.ru/">gru-pro.ru</a>
       </nav>
@@ -116,16 +152,6 @@
       <a class="button button-gold" href="app/">Открыть приложение в Safari <span aria-hidden="true">↗</span></a>
     </div>
 
-    <div class="qr-grid">
-      <a class="qr-item" href="https://gru-pro.ru/trust-code/">
-        <img src="assets/qr-trust-code.png" width="444" height="444" alt="QR-код этой страницы">
-        <span><strong>Эта страница</strong><small>Открыть на телефоне</small></span>
-      </a>
-      <a class="qr-item" href="https://t.me/+KuV7-LTHddU2ZDIy" target="_blank" rel="noopener">
-        <img src="assets/qr-telegram.png" width="786" height="786" alt="QR-код Telegram-канала «Код доверия»">
-        <span><strong>Telegram-канал</strong><small>Практика и связь с тренером</small></span>
-      </a>
-    </div>
   </dialog>
 
   <script src="assets/landing.js" defer></script>
