@@ -16,7 +16,7 @@ APL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="
 DL = f'<div class="dl"><a class="b1" href="{APK}" data-os="android">{AND}<span><small>Скачать для</small>Android</span></a><a class="b2" href="#ios" data-os="ios">{APL}<span><small>Установить на</small>iPhone</span></a></div>'
 step = 360 / len(L)
 TILES = ''.join(f'<div class="tl" style="--c:{l["color"]};--a:{i * step:.3f}deg"><b>{E(l["sym"])}</b></div>' for i, l in enumerate(L))
-SCR = ''.join(f'<img src="img/app_{n}.webp" alt="" style="--k:{k}"{" loading=lazy" if k else ""}>' for k, n in enumerate(['home_d', 'line_d', 'proto', 'prod']))
+SCR = ''.join(f'<img src="img/app_{n}.webp" alt="" style="--k:{k}">' for k, n in enumerate(['home_d', 'line_d', 'proto', 'prod']))
 
 html_out = f'''<!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
@@ -36,7 +36,7 @@ a{{color:inherit;text-decoration:none}}.w{{max-width:1200px;margin:0 auto;paddin
 .top nav{{margin-left:auto;display:flex;gap:6px;align-items:center}}.top nav a{{padding:8px 14px;font-size:14px;color:#bdbdbd;border-radius:999px}}.top nav a:hover{{color:#fff}}
 .top nav a.cta{{border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:600}}
 .hero{{position:relative;height:900px;display:flex;align-items:flex-start;justify-content:center;padding-top:50px;overflow:hidden}}
-.glow,.orbit{{position:absolute;left:50%;top:calc(50px + 314px);border-radius:50%;transform:translate(-50%,-50%)}}
+.glow,.orbit{{position:absolute;left:50%;top:calc(50px + 314px);border-radius:50%;transform:translate(-50%,-50%);will-change:transform}}
 .glow{{width:760px;height:760px;background:conic-gradient(from 0deg,#F57CAC,#AE8BCD,#24AEEA,#79BFAB,#F2B705,#E2001A,#F57CAC);filter:blur(110px);opacity:.42;animation:rot 20s linear infinite}}
 .orbit{{width:780px;height:780px;border:1px dashed rgba(255,255,255,.12);animation:rot 60s linear infinite}}
 @keyframes rot{{to{{transform:translate(-50%,-50%) rotate(360deg)}}}}@keyframes unrot{{to{{transform:rotate(-360deg)}}}}
@@ -44,10 +44,10 @@ a{{color:inherit;text-decoration:none}}.w{{max-width:1200px;margin:0 auto;paddin
 .orbit .tl b{{display:flex;width:100%;height:100%;border-radius:14px;padding:8px;font-size:24px;animation:unrot 60s linear infinite;
  background:linear-gradient(150deg,color-mix(in srgb,var(--c) 70%,transparent),rgba(255,255,255,.05));border:1px solid color-mix(in srgb,var(--c) 80%,#fff 20%);box-shadow:0 0 24px -4px var(--c),inset 0 1px 0 rgba(255,255,255,.4)}}
 .phone{{position:relative;z-index:2;width:290px;aspect-ratio:390/844;border-radius:46px;padding:11px;background:linear-gradient(145deg,#3a3a3a,#0b0b0b 40%,#2b2b2b);
- box-shadow:0 50px 90px -30px rgba(0,0,0,.8),inset 0 0 0 1.5px rgba(255,255,255,.25);animation:tilt 9s ease-in-out infinite}}
+ box-shadow:0 50px 90px -30px rgba(0,0,0,.8),inset 0 0 0 1.5px rgba(255,255,255,.25);will-change:transform;animation:tilt 9s ease-in-out infinite}}
 @keyframes tilt{{0%,100%{{transform:perspective(1200px) rotateY(-14deg) rotateX(6deg)}}50%{{transform:perspective(1200px) rotateY(14deg) rotateX(-4deg) translateY(-10px)}}}}
 .scr{{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#000}}
-.scr img{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;animation:scr 12s infinite;animation-delay:calc(var(--k) * 3s)}}
+.scr img{{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:opacity,transform;animation:scr 12s infinite;animation-delay:calc(var(--k) * 3s)}}
 @keyframes scr{{0%{{opacity:0;transform:translateY(14px)}}5%,25%{{opacity:1;transform:none}}30%,100%{{opacity:0}}}}
 .ttl{{position:absolute;z-index:3;left:0;right:0;bottom:36px;text-align:center}}
 h1{{font-size:110px;line-height:.9;letter-spacing:-.055em;mix-blend-mode:difference;animation:blin 1.4s .2s cubic-bezier(.2,.8,.2,1) both}}
@@ -77,7 +77,7 @@ footer{{border-top:1px solid rgba(255,255,255,.1);padding:34px 0 calc(34px + env
 .glow{{width:440px;height:440px}}.orbit{{width:470px;height:470px}}.orbit .tl{{width:48px;height:48px;margin:-24px;transform:rotate(var(--a)) translateY(-235px) rotate(calc(-1 * var(--a)))}}.orbit .tl b{{font-size:17px;border-radius:10px;padding:6px}}
 .phone{{width:220px;border-radius:36px;padding:8px}}.scr{{border-radius:29px}}h1{{font-size:54px}}.ttl{{bottom:24px}}.sub p{{font-size:17px}}
 .row{{grid-template-columns:70px 1fr;padding:26px 0;gap:14px 18px}}.row p{{grid-column:1/-1}}.row b{{font-size:40px}}.row h3{{font-size:26px}}.end h2{{font-size:38px}}.end{{padding:80px 0 60px}}}}
-@media(prefers-reduced-motion:reduce){{*{{animation:none!important;transition:none!important}}.scr img:first-child{{opacity:1}}.rv{{opacity:1;transform:none}}}}
+@media(prefers-reduced-motion:reduce){{html{{scroll-behavior:auto}}.rv{{opacity:1;transform:none;transition:none}}.modal,.sheet{{transition:none}}}}
 </style></head><body>
 <header class="top"><div class="w">{ME('#fff')}<b>mesoestetic</b><nav><a href="diagnostika/">Диагностика</a><a href="brand/">О бренде</a><a class="cta" href="#download">Скачать</a></nav></div></header>
 <section class="hero"><div class="glow"></div><div class="orbit">{TILES}</div><div class="phone"><div class="scr">{SCR}</div></div><div class="ttl"><h1>главный элемент</h1></div></section>
