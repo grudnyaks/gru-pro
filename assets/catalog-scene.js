@@ -134,7 +134,7 @@ const configs = [
 ];
 let totalPixels = 0;
 function hemispherePixels(random) {
-  const points = emptyPixels(), step = .018;
+  const points = emptyPixels(), step = .0115;
   for (let y = -RADIUS; y <= RADIUS; y += step) {
     for (let x = -RADIUS; x <= RADIUS; x += step) {
       const px = x + (random() - .5) * step * .34;
@@ -146,7 +146,7 @@ function hemispherePixels(random) {
       const diffuse = Math.max(0, nx * -.34 + ny * .48 + nz * .81);
       const rim = Math.pow(1 - nz, 2) * .15;
       points.positions.push(px, py, z);
-      points.sizes.push(.020 + random() * .007);
+      points.sizes.push(.0128 + random() * .0045);
       points.randoms.push(random());
       points.lights.push(Math.min(1, .18 + diffuse * .82 + rim));
     }
@@ -156,7 +156,7 @@ function hemispherePixels(random) {
 function logoPixels(canvas, config, random) {
   const points = emptyPixels(), ctx = canvas.getContext('2d', { willReadFrequently: true });
   const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const w = config.decal[0], h = config.decal[1], step = .0095, centerY = RADIUS * .08;
+  const w = config.decal[0], h = config.decal[1], step = .0068, centerY = RADIUS * .08;
   for (let y = -h / 2; y <= h / 2; y += step) {
     for (let x = -w / 2; x <= w / 2; x += step) {
       const px = Math.min(canvas.width - 1, Math.max(0, Math.floor((x / w + .5) * canvas.width)));
@@ -165,7 +165,7 @@ function logoPixels(canvas, config, random) {
       const wx = x + (random() - .5) * step * .16, wy = y + centerY;
       const z = Math.sqrt(Math.max(.001, RADIUS * RADIUS - wx * wx - wy * wy)) + .018;
       points.positions.push(wx, wy, z);
-      points.sizes.push(.0105 + random() * .0035);
+      points.sizes.push(.0075 + random() * .0025);
       points.randoms.push(random()); points.lights.push(1);
     }
   }
@@ -225,16 +225,15 @@ function resetRain() {
   rainCanvas.width = Math.round(width * rainDpr); rainCanvas.height = Math.round(height * rainDpr);
   rainContext.setTransform(rainDpr, 0, 0, rainDpr, 0, 0);
   const random = seededRandom(26051986 + width * 7 + height * 13);
-  const columnWidth = verticalLayout ? 18 : 20;
+  const columnWidth = 12;
   rainColumns = Math.ceil(width / columnWidth);
   streams = [];
   for (let column = 0; column < rainColumns; column++) {
-    if (random() < .05) continue;
-    const count = random() > .52 ? 2 : 1;
+    const count = random() > .8 ? 3 : 2;
     for (let row = 0; row < count; row++) {
       const size = 9.8 + random() * 2.1;
       const cell = size * (1.18 + random() * .12);
-      const length = 26 + Math.floor(random() * 50);
+      const length = 32 + Math.floor(random() * 56);
       const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
       const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
       const span = length * cell;
@@ -242,9 +241,9 @@ function resetRain() {
       const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
       const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
       streams.push({
-        x: column * columnWidth + columnWidth / 2 + (random() - .5) * 2,
+        x: column * columnWidth + columnWidth / 2,
         offset: random() * range, range, cycles: 1 + Math.floor(random() * 2),
-        phase: random() * TAU, size, cell, length, glyphs, word, wordStart,
+        size, cell, length, glyphs, word, wordStart,
         alpha: .56 + random() * .38, seed: Math.floor(random() * 4096)
       });
     }
@@ -281,7 +280,7 @@ function drawRain(t) {
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
   streams.forEach(stream => {
     const headY = ((stream.offset + phase * stream.cycles * stream.range) % stream.range) - stream.cell;
-    const x = stream.x + Math.sin(phase * TAU + stream.phase) * .65;
+    const x = stream.x;
     rainContext.font = `500 ${stream.size}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
     for (let j = stream.length; j >= 0; j--) {
       const y = headY - j * stream.cell;
@@ -305,33 +304,16 @@ function drawRain(t) {
   rainTexture.needsUpdate = true;
 }
 
-const orbUniforms = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()];
 const rainMaterial = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false,
-  uniforms: {
-    tRain: { value: rainTexture }, uAspect: { value: 1 },
-    uPhase: { value: 0 }, uOrbs: { value: orbUniforms }
-  },
+  uniforms: { tRain: { value: rainTexture } },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: `
     precision highp float;
-    varying vec2 vUv;uniform sampler2D tRain;uniform float uAspect;uniform float uPhase;uniform vec4 uOrbs[3];
+    varying vec2 vUv;
+    uniform sampler2D tRain;
     void main(){
-      vec2 warped=vUv;
-      for(int i=0;i<3;i++){
-        vec2 center=uOrbs[i].xy;float radius=uOrbs[i].z;
-        vec2 delta=warped-center;delta.x*=uAspect;float d=length(delta);
-        float inner=smoothstep(radius*.48,radius*.88,d);
-        float outer=1.-smoothstep(radius*.88,radius*1.85,d);
-        float field=inner*outer;
-        vec2 direction=delta/max(d,.0001);
-        vec2 tangent=vec2(-direction.y,direction.x);
-        float side=sign(delta.x+.0001);
-        warped+=vec2(tangent.x*side/uAspect,tangent.y*side)*field*radius*.19;
-        warped.x+=sin(warped.y*290.+uPhase*23.+float(i))*field*.0022/uAspect;
-      }
-      vec3 color=texture2D(tRain,clamp(warped,vec2(.001),vec2(.999))).rgb;
-      gl_FragColor=vec4(color,1.);
+      gl_FragColor=vec4(texture2D(tRain,vUv).rgb,1.);
       #include <colorspace_fragment>
     }
   `
@@ -345,7 +327,6 @@ function resize() {
   const width = innerWidth, height = innerHeight;
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
-  rainMaterial.uniforms.uAspect.value = camera.aspect;
   verticalLayout = width <= 640 || camera.aspect < .95;
   const spacing = RADIUS * (verticalLayout ? 2.58 : 2.78);
   items.forEach((item, i) => {
@@ -387,7 +368,6 @@ function updateLinks() {
     link.style.width = link.style.height = `${radius * 2}px`;
     link.style.transform = `translate3d(${x - radius}px,${y - radius}px,0)`;
     item.screen.x = x; item.screen.y = y; item.screen.radius = radius;
-    orbUniforms[i].set(x / width, 1 - y / height, radius / height, 1 + Math.max(0, item.scale - 1) * 4);
   });
 }
 
@@ -396,7 +376,7 @@ window.__CATALOG_STATE__ = {
   style: 'matrix-pixel-hemispheres', hemispheres: true,
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
-  flowAround: true, electronicInterference: true, drawCalls: 0, triangles: 0
+  straightRain: true, flowAround: false, electronicInterference: true, drawCalls: 0, triangles: 0
 };
 function renderAt(t, dt = 0, snap = false) {
   currentTime = t;
@@ -423,7 +403,6 @@ function renderAt(t, dt = 0, snap = false) {
     window.__CATALOG_STATE__.blurs[item.id] = item.blur;
   });
   updateLinks(); drawRain(cycleTime);
-  rainMaterial.uniforms.uPhase.value = phase;
   renderer.info.reset();
   renderer.setRenderTarget(null); renderer.clear(true, true, true);
   renderer.render(rainScene, rainCamera);
