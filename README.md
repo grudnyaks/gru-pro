@@ -5,7 +5,7 @@
 - `/` — каталог трёх приложений;
 - `/klapp-pro/` — KLAPP Pro, приложение: https://app.gru-pro.ru (репозиторий `klapp-guide_web`);
 - `/trust-code/` — Код доверия;
-- `/mesoestetic/` — справочник mesoestetic, включая `/brand/` и `/diagnostika/`; веб-приложение: https://app.i-love-me.ru (репозиторий `mesoestetic-guide_ru`).
+- `/mesoestetic/` — справочник mesoestetic, включая `/brand/` и `/diagnostika/`; веб-приложение: https://grudnyaks.github.io/mesoestetic-guide_ru/ (репозиторий `mesoestetic-guide_ru`).
 
 Сайт публикуется из корня ветки `main` через GitHub Pages. Домен задаёт файл `CNAME`.
 

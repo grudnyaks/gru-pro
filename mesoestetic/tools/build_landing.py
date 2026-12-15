@@ -8,7 +8,7 @@ L = D['lines']; NP = len(D['products']); NPR = len(D.get('protocols', [])) or 25
 cnt = {l['id']: sum(p['line'] == l['id'] for p in D['products']) for l in L}
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 APK = 'https://github.com/grudnyaks/mesoestetic-guide_ru/releases/latest/download/mesoestetic-guide.apk'
-WEB = 'https://app.i-love-me.ru/'
+WEB = 'https://grudnyaks.github.io/mesoestetic-guide_ru/'
 
 ME = lambda c='currentColor', cls='': f'<svg class="me {cls}" viewBox="0 0 100 100" aria-hidden="true"><rect x="3.5" y="3.5" width="93" height="93" fill="none" stroke="{c}" stroke-width="7"/><text x="11" y="74" font-size="46" font-weight="700" fill="{c}">Me</text><text x="88" y="21" font-size="11" font-weight="700" fill="{c}" text-anchor="end">85</text><text x="12" y="88" font-size="8" font-weight="600" fill="{c}">mesoestetic</text></svg>'
 AND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5l1.7-3a.4.4 0 0 0-.7-.4l-1.8 3A10.6 10.6 0 0 0 12 8a10.6 10.6 0 0 0-4.8 1.1l-1.8-3a.4.4 0 0 0-.7.4l1.7 3A9.6 9.6 0 0 0 2 17h20a9.6 9.6 0 0 0-4.4-7.5zM7 14.3a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm10 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>'
@@ -91,7 +91,7 @@ footer{{border-top:1px solid rgba(255,255,255,.1);padding:34px 0 calc(34px + env
 <footer><div class="w"><span>ООО «Бьюти Альянс» — эксклюзивный дистрибьютор mesoestetic® в&nbsp;России<br>Москва, Огородный проезд, 16/1, стр.&nbsp;4, офис 1212 · +7 (495) 960-14-36</span><span><a href="../">Все приложения</a> · <a href="brand/">О бренде</a> · <a href="diagnostika/">Диагностика</a></span></div></footer>
 <div class="modal" id="ios" role="dialog" aria-modal="true" aria-label="Установка на iPhone"><div class="sheet"><button class="x" aria-label="Закрыть">×</button>
 <h3>Установка на iPhone</h3><p class="s">Справочник ставится на экран «Домой» как приложение — без App Store.</p>
-<ol><li><span>Откройте <b>app.i-love-me.ru</b> в&nbsp;Safari</span></li><li><span>Нажмите «Поделиться» <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M5 11v9h14v-9"/></svg> внизу экрана</span></li><li><span>Выберите «На экран „Домой“» и&nbsp;нажмите «Добавить»</span></li></ol>
+<ol><li><span>Откройте <b>справочник</b> по ссылке ниже в&nbsp;Safari</span></li><li><span>Нажмите «Поделиться» <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M5 11v9h14v-9"/></svg> внизу экрана</span></li><li><span>Выберите «На экран „Домой“» и&nbsp;нажмите «Добавить»</span></li></ol>
 <a class="go" href="{WEB}">Открыть справочник в&nbsp;Safari</a></div></div>
 <script>
 (function(){{
