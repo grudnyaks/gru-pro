@@ -101,7 +101,7 @@ function vQuestion(){
     + '<div class="nav"><button class="ghost" data-go="back"' + (st.i === 0 ? ' disabled style="opacity:.3"' : '') + '>Назад</button><button class="btn" data-go="next"' + (ok ? '' : ' disabled') + '>' + (st.i === STEPS.length - 1 ? 'Получить формулу' : 'Далее') + '</button></div></section>';
 }
 function phIcon(c){
-  var p = PROD[c]; return p && p.ph ? '<div class="pic"><img src="/img/p/sm/' + c + '.webp" alt="" loading="lazy"></div>' : '<div class="pic no">Me</div>';
+  var p = PROD[c]; return p && p.ph ? '<div class="pic"><img src="../img/p/sm/' + c + '.webp" alt="' + esc(p.ru) + '" loading="lazy"></div>' : '<div class="pic no">Me</div>';
 }
 function vResult(){
   var R = result(), t = R.t, mx = Math.max.apply(null, R.order.map(function(k){ return t[k]; }).concat(1)), c = R.combo;
@@ -127,8 +127,67 @@ function vResult(){
   return h + actions(true) + '</section>';
 }
 function actions(card){
-  return '<div class="acts">' + (card ? '<button class="btn" data-go="card">Сохранить карточку для клиента</button>' : '')
+  return '<div class="acts">' + (card ? '<button class="btn" data-go="pdf">Сохранить результат в PDF</button><button class="ghost" data-go="card">Сохранить карточку для клиента</button>' : '')
     + '<button class="ghost" data-go="edit">Изменить ответы</button><button class="ghost" data-go="restart">Новый клиент</button></div>';
+}
+
+/* Печатная версия содержит обе схемы курса, а не только открытую вкладку. */
+function pdfScheme(title, s, c){
+  return '<section class="pdf-scheme"><h2>' + esc(title) + '</h2><table><thead><tr><th>Бустер</th><th>Объём</th></tr></thead><tbody>'
+    + c.order.map(function(k, i){ var v = s.b[i]; return '<tr><td>age element ' + esc(short(k)) + '</td><td>' + (v == null ? '—' : ml(v)) + '</td></tr>'; }).join('')
+    + '</tbody></table><p><b>Основа:</b> hydrabalance cream<br><b>Финиш:</b> age element ' + esc(s.mask.toLowerCase()) + '</p></section>';
+}
+function pdfProduct(x){
+  var p = PROD[x.c];
+  return '<div class="pdf-product">' + (p.ph ? '<img src="../img/p/sm/' + x.c + '.webp" alt="">' : '')
+    + '<div><b>' + esc(p.ru) + '</b><small>' + esc(p.en) + (p.size ? ' · ' + esc(p.size) : '') + '</small><p>' + esc(x.how) + '</p></div></div>';
+}
+function buildPrintSheet(){
+  var R = result(), c = R.combo; if (!c) return null;
+  var previous = document.getElementById('print-root'); if (previous) previous.remove();
+  var root = document.createElement('div'); root.id = 'print-root'; root.setAttribute('aria-hidden', 'true');
+  var date = new Date().toLocaleDateString('ru-RU');
+  var h = '<header class="pdf-head"><div class="pdf-brand">mesoestetic® · age element®</div><h1>Персональная формула</h1><p>Диагностика кожи · протокол № ' + esc(c.protocol) + ' · ' + esc(date) + '</p></header>'
+    + '<section class="pdf-section"><h2>Главные задачи кожи</h2><p>' + esc(R.order.slice(0, 2).map(function(k){ return RU[k]; }).join(' и ')) + '.</p>'
+    + '<table><thead><tr><th>Приоритет</th><th>Направление</th><th>Баллы</th></tr></thead><tbody>'
+    + R.order.map(function(k, i){ return '<tr><td>' + (i + 1) + '</td><td>' + esc(short(k)) + ' · ' + esc(RU[k]) + '</td><td>' + R.t[k] + '</td></tr>'; }).join('') + '</tbody></table></section>';
+  if (R.approx) h += '<p class="pdf-note">Такое сочетание баллов не описано в таблице напрямую — показан ближайший протокол по порядку приоритетов. Специалист может его скорректировать.</p>';
+  h += '<section class="pdf-section"><h2>Бустеры в процедуре</h2>' + pdfScheme('Процедуры 1 · 3 · 5', c.s135, c) + pdfScheme('Процедуры 2 · 4', c.s24, c) + '</section>'
+    + '<section class="pdf-section"><h2>Ход процедуры · 55 минут</h2><ol class="pdf-steps">'
+    + '<li><b>Очищение</b><br><small>age element cleansing balm</small></li>'
+    + '<li><b>Обновление кожи</b> · 5 мин<br><small>age element resurfacing solution</small></li>'
+    + '<li><b>Массаж с персональной формулой</b> · 30 мин<br><small>основа + бустеры по схеме</small></li>'
+    + '<li><b>Маска</b> · 15–20 мин<br><small>age element crystal fiber / firming mask — по схеме процедуры</small></li>'
+    + '<li><b>Защита</b><br><small>SPF 50+</small></li></ol></section>'
+    + '<section class="pdf-section"><h2>Домашний уход между процедурами</h2><p>Утром — ' + esc(short(R.order[0])) + ', вечером — ' + esc(short(R.order[1])) + ': кожа получает оба направления каждый день.</p>'
+    + R.hs.map(function(pt){ return '<section class="pdf-care"><h3>' + esc(pt.h) + '</h3>' + pt.steps.map(pdfProduct).join('') + '</section>'; }).join('') + '</section>'
+    + '<footer class="pdf-footer">Формула подобрана специалистом по результатам диагностики.<br>gru-pro.ru/mesoestetic/diagnostika</footer>';
+  root.innerHTML = h; document.body.appendChild(root); return root;
+}
+function savePdf(button){
+  var root = buildPrintSheet(); if (!root) { toast('Сначала получите результат диагностики'); return; }
+  var label = button.textContent, oldTitle = document.title, started = false, finished = false, fallback = 0;
+  button.disabled = true; button.setAttribute('aria-busy', 'true'); button.textContent = 'Готовим PDF…';
+  function cleanup(){
+    if (finished) return; finished = true; clearTimeout(fallback); document.title = oldTitle;
+    button.disabled = false; button.removeAttribute('aria-busy'); button.textContent = label;
+    if (root.parentNode) root.parentNode.removeChild(root);
+  }
+  function begin(){
+    if (started) return; started = true;
+    document.title = 'Диагностика age element — протокол № ' + result().combo.protocol;
+    window.addEventListener('afterprint', cleanup, {once: true});
+    toast('В окне печати выберите «Сохранить как PDF»');
+    window.print(); fallback = setTimeout(cleanup, 60000);
+  }
+  var images = Array.prototype.slice.call(root.querySelectorAll('img'));
+  Promise.all(images.map(function(img){
+    return new Promise(function(resolve){
+      if (img.complete) { resolve(); return; }
+      img.onload = resolve; img.onerror = function(){ img.style.display = 'none'; img.closest('.pdf-product').classList.add('no-img'); resolve(); };
+    });
+  })).then(begin);
+  setTimeout(begin, 5000);
 }
 
 var advT = 0;
@@ -149,6 +208,10 @@ function render(scroll){
   if (scroll) window.scrollTo({top: 0, behavior: 'instant' in document.documentElement.style ? 'instant' : 'auto'});
   save();
 }
+app.addEventListener('error', function(e){
+  var img = e.target, pic = img.tagName === 'IMG' ? img.closest('.pic') : null;
+  if (pic) { pic.classList.add('no'); pic.textContent = 'Me'; }
+}, true);
 app.addEventListener('click', function(e){
   var x = e.target.closest('[data-go],[data-ans],[data-rank],[data-tab]'); if (!x || x.disabled) return;
   if (x.dataset.ans){ var p = x.dataset.ans.split(':'); st.a[p[0]] = p[1];
@@ -185,6 +248,7 @@ app.addEventListener('click', function(e){
   else if (a === 'edit'){ st.screen = 'question'; st.i = 0; }
   else if (a === 'restart'){ st = {screen: 'intro', i: 0, a: {}, rank: {}, order: [], tab: 0}; }
   else if (a === 'card'){ shareCard(); return; }
+  else if (a === 'pdf'){ savePdf(x); return; }
   render(true);
 });
 

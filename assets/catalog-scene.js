@@ -190,18 +190,26 @@ const items = configs.map((config, index) => {
   };
 });
 
-/* Названия взяты из существующих данных лендинга Mesoestetic. */
+/* Линии KLAPP и Mesoestetic, категории домашнего ухода и профессиональной заботы. */
 const WORDS = [
-  'age element', 'blemiderm', 'bodyshock', 'cosmelan', 'ha densimatrix',
-  'mesofiller', 'mesohyal', 'mesoprotech', 'age element brightening',
-  'age element anti-wrinkle', 'age element firming', 'brightening foam',
-  'hydracream fusion', 'hydratonic mist', 'ultimate micropeel',
-  'mesoprotech melan 130', 'mesoprotech water veil spf 50',
-  'age element cleansing balm', 'age element crystal fiber mask',
-  'age element firming mask', 'age element hydrabalance cream',
-  'age element brightening booster', 'age element antiwrinkle booster',
-  'age element firming booster', 'age element redensifying booster',
-  'age element resurfacing solutions'
+  'a classic', 'c pure', 'beta glucan', 'immun', 'x-treme', 'exogen',
+  'cell pro', 'hyaluronic', 'retinol mlp', 'asa peel', 'clean&active',
+  'caviar power', 'clinical care', 'mlp cleansing', 'sun protection',
+  'niacinamide', 'problem skin care', 'skin boost', 'skin natural',
+  'skinconcellular', 'stri-pexan', 'ultimate skincare', 'vitamin c',
+  'age element', 'blemiderm', 'cleansing solutions', 'cosmelan',
+  'global antiaging solutions', 'mesopeel', 'melan tran3x', 'mesoprotech',
+  'moisturising solutions', 'sensitive skin solutions', 'skinretin',
+  'tricology', 'woman care solutions', 'доверие', 'экономика',
+  'рекомендации', 'уход', 'забота', 'снятие блоков',
+  'повышение уверенности', 'крем', 'сыворотка', 'маска', 'очищение',
+  'тоник', 'крем для век', 'качественный уход', 'профессиональный уход',
+  'индивидуальный подход', 'бережная забота', 'забота косметолога',
+  'здоровье кожи', 'сияние кожи', 'глубокое увлажнение',
+  'восстановление кожи', 'защита кожи', 'комфорт кожи',
+  'внимание к деталям', 'грамотный подбор', 'персональная схема',
+  'деликатный уход', 'домашний уход', 'поддержание результата',
+  'увлажнение', 'питание', 'ровный тон', 'упругость', 'гладкость'
 ];
 const rainCanvas = document.createElement('canvas');
 const rainContext = rainCanvas.getContext('2d');
