@@ -2,8 +2,9 @@ import * as THREE from 'three';
 
 const DURATION = 12;
 const RAIN_TICK_RATE = 10;
-const RAIN_BASE_CELLS_PER_SECOND = 20;
+const RAIN_BASE_CELLS_PER_SECOND = 10;
 const RADIUS = 1.18;
+const SPHERE_SCALE = 1.5;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
@@ -188,7 +189,7 @@ const items = configs.map((config, index) => {
   return {
     ...config, group, surfaceMaterial, logoMaterial,
     base: new THREE.Vector3(), screen: { x: 0, y: 0, radius: 0 },
-    scale: 1, target: 1, phase: index * TAU / 3, blur: 0, glitch: 0
+    scale: SPHERE_SCALE, target: SPHERE_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
   };
 });
 
@@ -362,12 +363,13 @@ function resize() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   verticalLayout = width <= 640 || camera.aspect < .95;
-  const spacing = RADIUS * (verticalLayout ? 2.58 : 2.78);
+  const spacing = RADIUS * (verticalLayout ? 3.03 : 3.15);
+  const fitSpacing = RADIUS * (verticalLayout ? 2.58 : 2.78);
   items.forEach((item, i) => {
     const offset = i - 1;
     item.base.set(verticalLayout ? 0 : offset * spacing, verticalLayout ? -offset * spacing : 0, 0);
   });
-  const span = (items.length - 1) * spacing + RADIUS * 2;
+  const span = (items.length - 1) * fitSpacing + RADIUS * 2;
   const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const horizontalSpan = verticalLayout ? RADIUS * 2 : span;
   const horizontalDistance = horizontalSpan / (verticalLayout ? .62 : .8) / (2 * tangent * camera.aspect);
@@ -397,7 +399,7 @@ function updateLinks() {
     edge.set(RADIUS, 0, 0).applyMatrix4(item.group.matrixWorld).project(camera);
     const x = (projected.x * .5 + .5) * width;
     const y = (-projected.y * .5 + .5) * height;
-    const radius = Math.max(44, Math.abs(edge.x - projected.x) * width * .62);
+    const radius = Math.max(44, Math.abs(edge.x - projected.x) * width * .5);
     const link = links[i];
     link.style.width = link.style.height = `${radius * 2}px`;
     link.style.transform = `translate3d(${x - radius}px,${y - radius}px,0)`;
@@ -406,7 +408,7 @@ function updateLinks() {
 }
 
 window.__CATALOG_STATE__ = {
-  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, renderer: 'Three.js WebGL',
+  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, sphereScale: SPHERE_SCALE, renderer: 'Three.js WebGL',
   style: 'matrix-pixel-hemispheres', hemispheres: true,
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
@@ -455,13 +457,13 @@ function renderAt(t, dt = 0, snap = false) {
 
 links.forEach((link, i) => {
   const item = items[i];
-  const activate = () => { item.target = 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
-  const release = () => { item.target = 1; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const activate = () => { item.target = SPHERE_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const release = () => { item.target = SPHERE_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
   link.addEventListener('pointerenter', activate);
   link.addEventListener('pointerleave', release);
   link.addEventListener('focus', activate);
   link.addEventListener('blur', release);
-  link.addEventListener('pointerdown', () => { item.target = 1.035; });
+  link.addEventListener('pointerdown', () => { item.target = SPHERE_SCALE * 1.035; });
   link.addEventListener('pointerup', activate);
 });
 let start = performance.now(), previous = start;
