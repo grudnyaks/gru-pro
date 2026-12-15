@@ -277,7 +277,7 @@ function rainZone(x, y) {
 function streamGlyph(stream, j, tick) {
   const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
   if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
-  if (j > 1 && (j * 17 + stream.seed + tick) % 9 === 0) {
+  if ((j * 17 + stream.seed + tick) % 9 === 0) {
     return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
   }
   return stream.glyphs[j];
