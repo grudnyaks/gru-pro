@@ -4,11 +4,7 @@ const DURATION = 12;
 const RAIN_TICK_RATE = 10;
 const RAIN_BASE_CELLS_PER_SECOND = 10;
 const RADIUS = 1.18;
-const PLAQUE_SCALE = 1.5 * .75;
-const PLAQUE_WIDTH = RADIUS * 2;
-const PLAQUE_HEIGHT = 1.58;
-const PLAQUE_CORNER_RADIUS = .3;
-const PLAQUE_DEPTH = .14;
+const LOGO_SCALE = 1.65;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
@@ -40,60 +36,69 @@ renderer.autoClear = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
 
-const pixelVertex = `
-  attribute float aSize;attribute float aRandom;attribute float aLight;
-  uniform float uPhase;uniform float uBlur;uniform float uGlitch;
-  uniform float uPixelRatio;uniform float uViewFactor;uniform float uLogo;
-  varying float vLight;varying float vRandom;varying float vLogo;
+const metalVertex = `
+  uniform float uPhase;uniform float uGlitch;
+  varying vec2 vUv;
   void main(){
+    vUv=uv;
     vec3 p=position;
-    p.x+=sin(uPhase*13.+aRandom*6.2831853)*.0022*uGlitch;
-    p.y+=cos(uPhase*17.+aRandom*6.2831853)*.0018*uGlitch;
-    float band=step(.76,sin(floor(position.y*31.)+uPhase*19.+aRandom*4.));
-    p.x+=uGlitch*band*(aRandom-.5)*.12;
-    vec4 mv=modelViewMatrix*vec4(p,1.);
-    gl_Position=projectionMatrix*mv;
-    gl_PointSize=aSize*(1.+uBlur*1.55)*uViewFactor*uPixelRatio/max(.1,-mv.z);
-    vLight=aLight;vRandom=aRandom;vLogo=uLogo;
+    float band=step(.94,sin(floor(uv.y*84.)+uPhase*19.));
+    p.x+=uGlitch*band*sin(uv.y*157.+uPhase*23.)*.035;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }
 `;
-const pixelFragment = `
-  uniform vec3 uColor;uniform float uBlur;
-  varying float vLight;varying float vRandom;varying float vLogo;
+const metalFragment = `
+  uniform sampler2D uMask;uniform vec2 uTexel;
+  uniform vec3 uBase;uniform vec3 uEdge;uniform vec3 uShadow;uniform vec3 uAccent;
+  uniform float uPhase;uniform float uBlur;uniform float uGlitch;uniform float uDepthLayer;
+  varying vec2 vUv;
+  float maskAt(vec2 uv){return texture2D(uMask,uv).a;}
   void main(){
-    vec2 edge=abs(gl_PointCoord-.5);
-    float square=1.-smoothstep(.42,.5,max(edge.x,edge.y));
-    float soft=1.-smoothstep(.18,.5,length(gl_PointCoord-.5));
-    float alpha=mix(square,soft,uBlur*.52)*(1.-uBlur*.24);
-    float base=mix(.20+.80*vLight,.94,vLogo);
-    float spec=pow(vLight,18.)*.22*(1.-vLogo);
-    vec3 color=uColor*base+vec3(spec);
-    gl_FragColor=vec4(color,alpha);
+    vec2 uv=vUv;
+    float tear=step(.965,sin(floor(uv.y*92.)+uPhase*19.));
+    uv.x+=uGlitch*tear*sin(uv.y*171.+uPhase*31.)*.012;
+    float a=maskAt(uv);
+    float soft=(maskAt(uv+uTexel*vec2(2.,0.))+maskAt(uv-uTexel*vec2(2.,0.))+
+      maskAt(uv+uTexel*vec2(0.,2.))+maskAt(uv-uTexel*vec2(0.,2.)))*.25;
+    a=mix(a,soft,uBlur*.55);
+    if(a<.012)discard;
+    vec2 d=uTexel*3.;
+    float dx=maskAt(uv+vec2(d.x,0.))-maskAt(uv-vec2(d.x,0.));
+    float dy=maskAt(uv+vec2(0.,d.y))-maskAt(uv-vec2(0.,d.y));
+    vec3 normal=normalize(vec3(-dx*7.,dy*7.,1.));
+    float inner=min(min(maskAt(uv+vec2(d.x*2.,0.)),maskAt(uv-vec2(d.x*2.,0.))),
+      min(maskAt(uv+vec2(0.,d.y*2.)),maskAt(uv-vec2(0.,d.y*2.))));
+    float edge=clamp(a-inner,0.,1.);
+    vec3 lightDir=normalize(vec3(-.42+.12*sin(uPhase),.58,.82));
+    float diffuse=.35+.65*max(dot(normal,lightDir),0.);
+    float spec=pow(max(dot(normal,normalize(lightDir+vec3(0.,0.,1.))),0.),42.);
+    float studio=.5+.5*sin((uv.x*.55+uv.y*.85)*6.2831853+1.1);
+    vec3 metal=mix(uShadow,uBase,clamp(diffuse*.78+studio*.28,0.,1.));
+    metal=mix(metal,uEdge,edge*.72);
+    metal+=uEdge*spec*.85+uAccent*spec*.18;
+    float sweepCenter=mod(uPhase/6.2831853*1.65,1.65)-.35;
+    float sweep=exp(-pow((uv.x*.72+uv.y*.28-sweepCenter)/.055,2.));
+    metal+=uEdge*sweep*.55;
+    metal=mix(metal,uShadow*.62,uDepthLayer);
+    gl_FragColor=vec4(metal,a*(1.-uBlur*.12));
     #include <colorspace_fragment>
   }
 `;
-function pixelMaterial(color, logo = false) {
+function metalMaterial(mask, config, depthLayer = false) {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color(color) }, uPhase: { value: 0 },
-      uBlur: { value: 0 }, uGlitch: { value: 0 },
-      uPixelRatio: { value: renderer.getPixelRatio() }, uViewFactor: { value: 1000 },
-      uLogo: { value: logo ? 1 : 0 }
+      uMask: { value: mask }, uTexel: { value: new THREE.Vector2(1 / mask.image.width, 1 / mask.image.height) },
+      uBase: { value: new THREE.Color(config.metal.base) },
+      uEdge: { value: new THREE.Color(config.metal.edge) },
+      uShadow: { value: new THREE.Color(config.metal.shadow) },
+      uAccent: { value: new THREE.Color(config.metal.accent) },
+      uPhase: { value: 0 }, uBlur: { value: 0 }, uGlitch: { value: 0 },
+      uDepthLayer: { value: depthLayer ? 1 : 0 }
     },
-    vertexShader: pixelVertex, fragmentShader: pixelFragment,
-    transparent: true, depthTest: true, depthWrite: !logo
+    vertexShader: metalVertex, fragmentShader: metalFragment,
+    transparent: true, depthTest: true, depthWrite: false, side: THREE.DoubleSide
   });
 }
-function geometryFrom(points) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.positions, 3));
-  geometry.setAttribute('aSize', new THREE.Float32BufferAttribute(points.sizes, 1));
-  geometry.setAttribute('aRandom', new THREE.Float32BufferAttribute(points.randoms, 1));
-  geometry.setAttribute('aLight', new THREE.Float32BufferAttribute(points.lights, 1));
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-function emptyPixels() { return { positions: [], sizes: [], randoms: [], lights: [] }; }
 
 function logoCanvas(width, height, paint) {
   const c = document.createElement('canvas'); c.width = width; c.height = height;
@@ -125,80 +130,46 @@ function mesoLogo() {
 function trustLogo() {
   return logoCanvas(512, 512, ctx => {
     const gold = '#c7a15a'; ctx.scale(4, 4); ctx.strokeStyle = gold; ctx.fillStyle = gold;
-    ctx.globalAlpha = .9; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(64, 64, 49, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = .92;
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(64, 64, 49, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.fill(new Path2D('M78 40C70 34 60 32 51 35C38 39 30 50 31 63C32 77 44 87 58 87C63 87 68 85 72 82L65 74C62 76 59 77 55 76C47 75 41 69 40 61C39 52 45 45 54 42C61 40 68 43 73 47L78 40Z'));
-    ctx.globalAlpha = .78;
+    ctx.globalAlpha = 1;
     ctx.fill(new Path2D('M50 88C58 94 68 96 77 93C90 89 98 78 97 65C96 51 84 41 70 41C65 41 60 43 56 46L63 54C66 52 69 51 73 52C81 53 87 59 88 67C89 76 83 83 74 86C67 88 60 85 55 81L50 88Z'));
     ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(64, 64, 5.5, 0, TAU); ctx.fill();
   });
 }
 
 const configs = [
-  { id: 'klapp', color: '#df2a20', rain: [255, 68, 56], logoColor: '#ffffff', logo: klappLogo, decal: [1.55, .78] },
-  { id: 'trust', color: '#282828', rain: [199, 161, 90], logoColor: '#c7a15a', logo: trustLogo, decal: [1.1, 1.1] },
-  { id: 'meso', color: '#f4f4f1', rain: [244, 244, 241], logoColor: '#050505', logo: mesoLogo, decal: [1.02, 1.02] }
+  {
+    id: 'klapp', rain: [255, 68, 56], logo: klappLogo, decal: [1.9, 1],
+    metal: { base: '#cbd2d8', edge: '#ffffff', shadow: '#4c545d', accent: '#df2a20' }
+  },
+  {
+    id: 'trust', rain: [199, 161, 90], logo: trustLogo, decal: [1.3, 1.3],
+    metal: { base: '#c7a15a', edge: '#fff0bd', shadow: '#493319', accent: '#e0bd78' }
+  },
+  {
+    id: 'meso', rain: [244, 244, 241], logo: mesoLogo, decal: [1.23, 1.23],
+    metal: { base: '#aab2b9', edge: '#ffffff', shadow: '#20262d', accent: '#d6e2e8' }
+  }
 ];
-let totalPixels = 0;
-function roundedPlaqueDistance(x, y) {
-  const qx = Math.abs(x) - (PLAQUE_WIDTH / 2 - PLAQUE_CORNER_RADIUS);
-  const qy = Math.abs(y) - (PLAQUE_HEIGHT / 2 - PLAQUE_CORNER_RADIUS);
-  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - PLAQUE_CORNER_RADIUS;
-}
-function plaquePixels(random) {
-  const points = emptyPixels(), step = .0095;
-  const halfWidth = PLAQUE_WIDTH / 2, halfHeight = PLAQUE_HEIGHT / 2;
-  for (let y = -halfHeight; y <= halfHeight; y += step) {
-    for (let x = -halfWidth; x <= halfWidth; x += step) {
-      const px = x + (random() - .5) * step * .24;
-      const py = y + (random() - .5) * step * .24;
-      const distance = roundedPlaqueDistance(px, py);
-      if (distance > 0) continue;
-      const bevel = THREE.MathUtils.smoothstep(-distance, 0, .12);
-      const z = .018 + (PLAQUE_DEPTH - .018) * bevel;
-      const diffuse = THREE.MathUtils.clamp(.7 - px / halfWidth * .12 + py / halfHeight * .15, 0, 1);
-      const edgeShade = (1 - bevel) * .28;
-      points.positions.push(px, py, z);
-      points.sizes.push(.0105 + random() * .0037);
-      points.randoms.push(random());
-      points.lights.push(THREE.MathUtils.clamp(.18 + diffuse * .82 - edgeShade, 0, 1));
-    }
-  }
-  return points;
-}
-function logoPixels(canvas, config, random) {
-  const points = emptyPixels(), ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  const w = config.decal[0], h = config.decal[1], step = .0058, centerY = RADIUS * .08;
-  for (let y = -h / 2; y <= h / 2; y += step) {
-    for (let x = -w / 2; x <= w / 2; x += step) {
-      const px = Math.min(canvas.width - 1, Math.max(0, Math.floor((x / w + .5) * canvas.width)));
-      const py = Math.min(canvas.height - 1, Math.max(0, Math.floor((.5 - y / h) * canvas.height)));
-      if (data[(py * canvas.width + px) * 4 + 3] < 100) continue;
-      const wx = x + (random() - .5) * step * .16, wy = y + centerY;
-      points.positions.push(wx, wy, PLAQUE_DEPTH + .018);
-      points.sizes.push(.0064 + random() * .0021);
-      points.randoms.push(random()); points.lights.push(1);
-    }
-  }
-  return points;
-}
 const items = configs.map((config, index) => {
-  const random = seededRandom(850126 + index * 971);
   const group = new THREE.Group();
-  const surfaceMaterial = pixelMaterial(config.color);
-  const logoMaterial = pixelMaterial(config.logoColor, true);
-  const surfaceData = plaquePixels(random);
-  const logoData = logoPixels(config.logo(), config, random);
-  totalPixels += surfaceData.sizes.length + logoData.sizes.length;
-  const surface = new THREE.Points(geometryFrom(surfaceData), surfaceMaterial);
-  const logo = new THREE.Points(geometryFrom(logoData), logoMaterial);
-  logo.renderOrder = 2;
-  group.add(surface, logo); scene.add(group);
+  const mask = new THREE.CanvasTexture(config.logo());
+  mask.magFilter = THREE.LinearFilter;
+  mask.minFilter = THREE.LinearMipmapLinearFilter;
+  mask.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const geometry = new THREE.PlaneGeometry(config.decal[0], config.decal[1]);
+  const depthMaterial = metalMaterial(mask, config, true);
+  const logoMaterial = metalMaterial(mask, config);
+  const depth = new THREE.Mesh(geometry, depthMaterial);
+  depth.position.set(.018, -.02, -.055); depth.renderOrder = 1;
+  const logo = new THREE.Mesh(geometry, logoMaterial); logo.renderOrder = 2;
+  group.add(depth, logo); scene.add(group);
   return {
-    ...config, group, surfaceMaterial, logoMaterial,
+    ...config, group, logoMaterial, depthMaterial, materials: [depthMaterial, logoMaterial],
     base: new THREE.Vector3(), screen: { x: 0, y: 0, radius: 0 },
-    scale: PLAQUE_SCALE, target: PLAQUE_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
+    scale: LOGO_SCALE, target: LOGO_SCALE, phase: index * TAU / 3, blur: 0, glitch: 0
   };
 });
 
@@ -375,7 +346,7 @@ function resize() {
   renderer.setSize(width, height, false);
   camera.aspect = width / height;
   verticalLayout = width <= 640 || camera.aspect < .95;
-  const spacing = verticalLayout ? PLAQUE_HEIGHT * PLAQUE_SCALE * 1.5 : RADIUS * 3.15;
+  const spacing = RADIUS * (verticalLayout ? 2.26 : 3.15);
   const fitSpacing = RADIUS * (verticalLayout ? 2.58 : 2.78);
   items.forEach((item, i) => {
     const offset = i - 1;
@@ -391,13 +362,6 @@ function resize() {
   camera.lookAt(0, 0, 0);
   camera.near = .1; camera.far = distance * 6;
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  const viewFactor = height / (2 * tangent);
-  items.forEach(item => {
-    [item.surfaceMaterial, item.logoMaterial].forEach(material => {
-      material.uniforms.uPixelRatio.value = renderer.getPixelRatio();
-      material.uniforms.uViewFactor.value = viewFactor;
-    });
-  });
   resetRain();
 }
 
@@ -410,9 +374,9 @@ function updateLinks() {
     projected.setFromMatrixPosition(item.group.matrixWorld).project(camera);
     const x = (projected.x * .5 + .5) * width;
     const y = (-projected.y * .5 + .5) * height;
-    edge.set(PLAQUE_WIDTH / 2, 0, 0).applyMatrix4(item.group.matrixWorld).project(camera);
+    edge.set(item.decal[0] / 2, 0, 0).applyMatrix4(item.group.matrixWorld).project(camera);
     const halfWidth = Math.max(44, Math.abs(edge.x - projected.x) * width * .5);
-    edge.set(0, PLAQUE_HEIGHT / 2, 0).applyMatrix4(item.group.matrixWorld).project(camera);
+    edge.set(0, item.decal[1] / 2, 0).applyMatrix4(item.group.matrixWorld).project(camera);
     const halfHeight = Math.max(32, Math.abs(edge.y - projected.y) * height * .5);
     const link = links[i];
     link.style.width = `${halfWidth * 2}px`;
@@ -425,11 +389,10 @@ function updateLinks() {
 }
 
 window.__CATALOG_STATE__ = {
-  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, plaqueScale: PLAQUE_SCALE, renderer: 'Three.js WebGL',
-  style: 'matrix-pixel-rounded-plaques', plaques: true, hemispheres: false,
-  plaqueScaleChange: .75,
-  plaqueSize: { width: PLAQUE_WIDTH * PLAQUE_SCALE, height: PLAQUE_HEIGHT * PLAQUE_SCALE, cornerRadius: PLAQUE_CORNER_RADIUS * PLAQUE_SCALE },
-  pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
+  scales: {}, blurs: {}, glitches: {}, cameraPitch: 6, logoScale: LOGO_SCALE, renderer: 'Three.js WebGL',
+  style: 'jewel-metallic-logos', metallicLogos: true, plaques: false, hemispheres: false,
+  logoTreatment: 'crisp-beveled-metal', pixelLogos: false, metalLayers: 2,
+  rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
   rainLayers: RAIN_DEPTHS.length, rainParallax: true, rainDepth: true,
@@ -458,7 +421,7 @@ function renderAt(t, dt = 0, snap = false) {
     item.glitch = Math.pow(Math.max(0, Math.sin(phase * (index + 3) + item.phase - .8)), 30);
     item.scale = snap || captureMode || reducedMotion.matches ? item.target : THREE.MathUtils.damp(item.scale, item.target, 10, dt);
     item.group.scale.setScalar(item.scale);
-    [item.surfaceMaterial, item.logoMaterial].forEach(material => {
+    item.materials.forEach(material => {
       material.uniforms.uPhase.value = phase;
       material.uniforms.uBlur.value = item.blur;
       material.uniforms.uGlitch.value = item.glitch;
@@ -477,13 +440,13 @@ function renderAt(t, dt = 0, snap = false) {
 
 links.forEach((link, i) => {
   const item = items[i];
-  const activate = () => { item.target = PLAQUE_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
-  const release = () => { item.target = PLAQUE_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const activate = () => { item.target = LOGO_SCALE * 1.07; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
+  const release = () => { item.target = LOGO_SCALE; if (captureMode || reducedMotion.matches) renderAt(currentTime, 0, true); };
   link.addEventListener('pointerenter', activate);
   link.addEventListener('pointerleave', release);
   link.addEventListener('focus', activate);
   link.addEventListener('blur', release);
-  link.addEventListener('pointerdown', () => { item.target = PLAQUE_SCALE * 1.035; });
+  link.addEventListener('pointerdown', () => { item.target = LOGO_SCALE * 1.035; });
   link.addEventListener('pointerup', activate);
 });
 let start = performance.now(), previous = start;

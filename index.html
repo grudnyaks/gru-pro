@@ -28,17 +28,16 @@
     .orb:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:8px;box-shadow:0 0 32px rgba(255,255,255,.16)}
     .fallback{position:fixed;inset:0;z-index:1;display:grid;grid-template-columns:repeat(3,auto);place-content:center;align-items:center;justify-items:center;gap:clamp(28px,5vw,88px);padding:max(32px,env(safe-area-inset-top)) 24px max(32px,env(safe-area-inset-bottom))}
     .webgl .fallback{display:none}
-    .fallback-orb{--size:clamp(128px,14.25vw,225px);position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:2.36/1.58;border-radius:calc(var(--size)*.13);text-decoration:none;box-shadow:0 0 60px rgba(255,255,255,.1);transition:transform .28s var(--ease)}
+    .fallback-orb{--size:clamp(180px,17vw,270px);position:relative;display:grid;place-items:center;width:var(--size);aspect-ratio:1;text-decoration:none;transition:transform .28s var(--ease)}
     .fallback-orb:hover{transform:scale(1.09)}
-    .fallback-orb.klapp{color:#fff;background:linear-gradient(145deg,#ff7167 0,#df2a20 48%,#8f130d 100%);box-shadow:0 0 70px rgba(255,68,56,.2)}
-    .fallback-orb.trust{color:var(--gold);background:linear-gradient(145deg,#444 0,#202020 52%,#050505 100%);box-shadow:0 0 70px rgba(199,161,90,.16)}
-    .fallback-orb.meso{color:#080808;background:linear-gradient(145deg,#fff 0,#f4f4f1 52%,#b5b5b0 100%);box-shadow:0 0 70px rgba(255,255,255,.16)}
-    .fallback-logo{display:grid;place-items:center;width:58%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
-    .klapp .fallback-logo{width:66%;font-size:calc(var(--size)*.19);font-weight:700;line-height:.88;letter-spacing:-.065em;text-align:center}
+    .fallback-orb.trust{color:var(--gold)}
+    .fallback-orb.meso{color:#aeb6bd}
+    .fallback-logo{display:grid;place-items:center;width:70%;filter:drop-shadow(1px 1px 0 rgba(255,255,255,.28)) drop-shadow(0 5px 8px rgba(0,0,0,.75))}
+    .klapp .fallback-logo{width:100%;font-size:calc(var(--size)*.19);font-weight:700;line-height:.88;letter-spacing:-.065em;text-align:center;color:transparent;background:linear-gradient(135deg,#fff 0,#767e86 32%,#f8fbff 48%,#4c545d 72%,#e7edf2 100%);-webkit-background-clip:text;background-clip:text}
     .klapp .fallback-logo small{display:block;margin-top:calc(var(--size)*.035);font-size:calc(var(--size)*.047);font-weight:400;letter-spacing:.43em;padding-left:.43em}
     .fallback-logo svg{display:block;width:100%;height:auto}
-    @media(max-width:640px){.fallback{grid-template-columns:1fr;gap:20px}.fallback-orb{--size:clamp(82px,26.25vw,112px)}}
-    @media(max-height:560px) and (max-width:640px){.fallback{gap:14px}.fallback-orb{--size:78px}}
+    @media(max-width:640px){.fallback{grid-template-columns:1fr;gap:20px}.fallback-orb{--size:clamp(125px,40vw,170px)}}
+    @media(max-height:560px) and (max-width:640px){.fallback{gap:14px}.fallback-orb{--size:110px}}
     @media(prefers-reduced-motion:reduce){.fallback-orb{transition:none}.fallback-orb:hover{transform:none}}
   </style>
   <script type="importmap">{"imports":{"three":"./assets/three.module.min.js","three/addons/":"./assets/addons/"}}</script>
