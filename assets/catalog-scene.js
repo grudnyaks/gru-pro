@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
 const DURATION = 12;
-const RAIN_DURATION = DURATION * 5;
+const RAIN_TICK_RATE = 10;
+const RAIN_HEAD_CELLS_PER_TICK = 2;
 const RADIUS = 1.18;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -228,6 +229,8 @@ const RAIN_COLORS = configs.map(config => `rgb(${config.rain.join(',')})`);
 const RAIN_HEAD_COLORS = configs.map(config => `rgb(${config.rain.map(value => Math.round(value + (255 - value) * .42)).join(',')})`);
 const RAIN_SHADOWS = configs.map(config => `rgba(${config.rain.join(',')},.9)`);
 const RAIN_STREAM_SIZE = 11;
+const RAIN_COLUMN_WIDTH = 18;
+const RAIN_MAX_STREAM_LENGTH = 36;
 let streams = [], rainDpr = 1, rainColumns = 0;
 function resetRain() {
   const width = innerWidth, height = innerHeight;
@@ -235,23 +238,26 @@ function resetRain() {
   rainCanvas.width = Math.round(width * rainDpr); rainCanvas.height = Math.round(height * rainDpr);
   rainContext.setTransform(rainDpr, 0, 0, rainDpr, 0, 0);
   const random = seededRandom(26051986 + width * 7 + height * 13);
-  const columnWidth = 9;
+  const columnWidth = RAIN_COLUMN_WIDTH;
   rainColumns = Math.ceil(width / columnWidth);
   streams = [];
   const size = RAIN_STREAM_SIZE, cell = size * 1.2;
-  const length = Math.max(12, Math.min(56, Math.floor(height / cell)));
-  const span = length * cell, range = height + span + cell * 2;
-  const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
+  const length = Math.max(12, Math.min(RAIN_MAX_STREAM_LENGTH, Math.floor(height / cell)));
+  const span = length * cell;
+  let rows = Math.ceil((height + span + cell * 2) / cell);
+  if (rows % 2) rows++;
+  const range = rows * cell;
+  const fittingWords = WORDS.filter(word => [...word].length <= rows - 5);
   for (let column = 0; column < rainColumns; column++) {
-    const columnOffset = random() * range;
+    const columnOffset = Math.floor(random() * (rows / 2));
     for (let row = 0; row < 2; row++) {
       const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
-      const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
-      const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
+      const glyphs = Array.from({ length: rows }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
+      const wordStart = 2 + Math.floor(random() * Math.max(1, rows - word.length - 3));
       streams.push({
         x: column * columnWidth + columnWidth / 2,
-        offset: (columnOffset + row * range / 2) % range, range, cycles: 1,
-        size, cell, length, glyphs, word, wordStart,
+        offsetRows: (columnOffset + row * rows / 2) % rows,
+        rows, range, size, cell, length, glyphs, word, wordStart,
         alpha: .78, seed: Math.floor(random() * 4096)
       });
     }
@@ -260,9 +266,15 @@ function resetRain() {
     Object.assign(window.__CATALOG_STATE__, {
       rainDrops: streams.length, rainStreams: streams.length, rainColumns, rainRenderScale: rainDpr,
       rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
-      rainLayers: 1, rainSpeedCycles: [1], rainParallax: false,
+      rainLayers: 1, rainParallax: false,
       rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE, rainStreamLength: length,
+      rainColumnWidth: RAIN_COLUMN_WIDTH,
       rainUniformSpeed: true, rainDesynchronized: true, rainNoOverlaps: span <= range / 2,
+      rainMotion: 'fixed-grid-stepped-head', rainTickRate: RAIN_TICK_RATE,
+      rainHeadCellsPerTick: RAIN_HEAD_CELLS_PER_TICK,
+      rainHeadCellsPerSecond: RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
+      rainSpeedPxPerSecond: cell * RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
+      rainCycleDuration: range / (cell * RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK),
       verticalRain: true, switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9'
     });
   }
@@ -277,25 +289,26 @@ function rainZoneIndex(x, y) {
     : (items[1].screen.x + items[2].screen.x) / 2;
   return coordinate < firstBoundary ? 0 : coordinate < secondBoundary ? 1 : 2;
 }
-function streamGlyph(stream, j, tick) {
+function streamGlyph(stream, cellIndex, j, tick) {
   if (j === 0) {
-    return GLYPHS[(stream.seed + tick * (5 + stream.cycles * 2)) % GLYPHS.length];
+    return GLYPHS[(stream.seed + tick * 7) % GLYPHS.length];
   }
-  const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
+  const wordIndex = cellIndex - stream.wordStart;
   if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
-  if ((j * 17 + stream.seed + tick) % 9 === 0) {
-    return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
+  if ((cellIndex * 17 + stream.seed + tick) % 9 === 0) {
+    return GLYPHS[(cellIndex * 31 + stream.seed + tick * 13) % GLYPHS.length];
   }
-  return stream.glyphs[j];
+  return stream.glyphs[cellIndex];
 }
 function drawRain(t) {
   const width = innerWidth, height = innerHeight;
-  const phase = t / RAIN_DURATION, tick = Math.floor(t * 9);
+  const tick = Math.floor(t * RAIN_TICK_RATE);
   rainContext.globalAlpha = 1; rainContext.fillStyle = '#000000';
   rainContext.fillRect(0, 0, width, height);
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
   streams.forEach(stream => {
-    const headY = ((stream.offset + phase * stream.cycles * stream.range) % stream.range) - stream.cell;
+    const headRow = ((stream.offsetRows + tick * RAIN_HEAD_CELLS_PER_TICK) % stream.rows + stream.rows) % stream.rows;
+    const headY = headRow * stream.cell - stream.cell;
     const x = stream.x;
     let zone = verticalLayout ? 0 : rainZoneIndex(x, 0);
     rainContext.font = `500 ${stream.size}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
@@ -303,6 +316,7 @@ function drawRain(t) {
     for (let j = stream.length; j >= 0; j--) {
       const y = headY - j * stream.cell;
       if (y < -stream.cell || y > height + stream.cell) continue;
+      const cellIndex = (headRow - j + stream.rows) % stream.rows;
       if (verticalLayout) {
         const nextZone = rainZoneIndex(x, y);
         if (nextZone !== zone) {
@@ -320,7 +334,7 @@ function drawRain(t) {
         rainContext.shadowBlur = 0;
         rainContext.globalAlpha = stream.alpha * (1 - j / (stream.length + 1));
       }
-      rainContext.fillText(streamGlyph(stream, j, tick), x, y);
+      rainContext.fillText(streamGlyph(stream, cellIndex, j, tick), x, y);
       if (j === 0) rainContext.fillStyle = RAIN_COLORS[zone];
     }
   });
@@ -381,16 +395,18 @@ window.__CATALOG_STATE__ = {
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
-  rainLayers: 1, rainSpeedCycles: [1], rainParallax: false,
+  rainLayers: 1, rainParallax: false,
   rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE,
   rainUniformSpeed: true, rainDesynchronized: true,
+  rainMotion: 'fixed-grid-stepped-head', rainTickRate: RAIN_TICK_RATE,
+  rainHeadCellsPerTick: RAIN_HEAD_CELLS_PER_TICK,
+  rainHeadCellsPerSecond: RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
   straightRain: true, flowAround: false, electronicInterference: true,
-  cycleDuration: RAIN_DURATION, drawCalls: 0, triangles: 0
+  cycleDuration: DURATION, drawCalls: 0, triangles: 0
 };
 function renderAt(t, dt = 0, snap = false) {
   currentTime = t;
   const cycleTime = ((t % DURATION) + DURATION) % DURATION;
-  const rainTime = ((t % RAIN_DURATION) + RAIN_DURATION) % RAIN_DURATION;
   const phase = cycleTime / DURATION * TAU;
   items.forEach((item, index) => {
     item.group.position.copy(item.base);
@@ -414,7 +430,7 @@ function renderAt(t, dt = 0, snap = false) {
     window.__CATALOG_STATE__.blurs[item.id] = item.blur;
     window.__CATALOG_STATE__.glitches[item.id] = item.glitch;
   });
-  updateLinks(); drawRain(rainTime);
+  updateLinks(); drawRain(t);
   renderer.info.reset();
   renderer.setRenderTarget(null); renderer.clear(true, true, true);
   renderer.render(scene, camera);
