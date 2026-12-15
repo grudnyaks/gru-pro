@@ -217,29 +217,45 @@ const rainTexture = new THREE.CanvasTexture(rainCanvas);
 rainTexture.colorSpace = THREE.SRGBColorSpace;
 rainTexture.minFilter = THREE.LinearFilter; rainTexture.magFilter = THREE.LinearFilter;
 rainTexture.generateMipmaps = false;
-let drops = [], rainDpr = 1;
+const GLYPHS = [...'01アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>+*#=/'];
+let streams = [], rainDpr = 1, rainColumns = 0;
 function resetRain() {
   const width = innerWidth, height = innerHeight;
   rainDpr = Math.min(devicePixelRatio, 1.5);
   rainCanvas.width = Math.round(width * rainDpr); rainCanvas.height = Math.round(height * rainDpr);
   rainContext.setTransform(rainDpr, 0, 0, rainDpr, 0, 0);
   const random = seededRandom(26051986 + width * 7 + height * 13);
-  const columnWidth = verticalLayout ? Math.max(104, width / 3.5) : 122;
-  const columns = Math.ceil(width / columnWidth);
-  drops = [];
-  for (let column = 0; column < columns; column++) {
-    const count = 7 + Math.floor(random() * 4);
+  const columnWidth = verticalLayout ? 18 : 20;
+  rainColumns = Math.ceil(width / columnWidth);
+  streams = [];
+  for (let column = 0; column < rainColumns; column++) {
+    if (random() < .05) continue;
+    const count = random() > .52 ? 2 : 1;
     for (let row = 0; row < count; row++) {
-      const word = WORDS[Math.floor(random() * WORDS.length)];
-      drops.push({
-        x: column * columnWidth + 8 + random() * 18,
-        offset: random() * (height + 180), cycles: 1 + Math.floor(random() * 3),
-        phase: random() * TAU, word, code: (random() > .5 ? '01:// ' : '0x') + Math.floor(random() * 4096).toString(16).padStart(3, '0'),
-        size: 10 + random() * 2.1, alpha: .38 + random() * .42
+      const size = 9.8 + random() * 2.1;
+      const cell = size * (1.18 + random() * .12);
+      const length = 26 + Math.floor(random() * 50);
+      const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
+      const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
+      const span = length * cell;
+      const range = height + span + cell * 2;
+      const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
+      const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
+      streams.push({
+        x: column * columnWidth + columnWidth / 2 + (random() - .5) * 2,
+        offset: random() * range, range, cycles: 1 + Math.floor(random() * 2),
+        phase: random() * TAU, size, cell, length, glyphs, word, wordStart,
+        alpha: .56 + random() * .38, seed: Math.floor(random() * 4096)
       });
     }
   }
-  if (window.__CATALOG_STATE__) window.__CATALOG_STATE__.rainDrops = drops.length;
+  if (window.__CATALOG_STATE__) {
+    Object.assign(window.__CATALOG_STATE__, {
+      rainDrops: streams.length, rainStreams: streams.length, rainColumns,
+      rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
+      verticalRain: true
+    });
+  }
 }
 function rainZone(x, y) {
   let selected = 0, distance = Infinity;
@@ -249,25 +265,44 @@ function rainZone(x, y) {
   });
   return configs[selected].rain;
 }
+function streamGlyph(stream, j, tick) {
+  const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
+  if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
+  if (j > 1 && (j * 17 + stream.seed + tick) % 9 === 0) {
+    return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
+  }
+  return stream.glyphs[j];
+}
 function drawRain(t) {
-  const width = innerWidth, height = innerHeight, range = height + 180, phase = t / DURATION;
+  const width = innerWidth, height = innerHeight;
+  const phase = t / DURATION, tick = Math.floor(t * 9);
   rainContext.globalAlpha = 1; rainContext.fillStyle = '#000000';
   rainContext.fillRect(0, 0, width, height);
-  rainContext.textBaseline = 'middle';
-  drops.forEach(drop => {
-    const y = ((drop.offset + phase * drop.cycles * range) % range) - 90;
-    const x = drop.x + Math.sin(phase * TAU + drop.phase) * 1.4;
-    const rgb = rainZone(x, y), color = `${rgb[0]},${rgb[1]},${rgb[2]}`;
-    rainContext.font = `500 ${Math.max(8, drop.size - 1)}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
-    rainContext.fillStyle = `rgba(${color},${drop.alpha * .14})`;
-    rainContext.fillText(drop.code, x, y - 28);
-    rainContext.fillStyle = `rgba(${color},${drop.alpha * .26})`;
-    rainContext.fillText(drop.code, x, y - 14);
-    rainContext.font = `600 ${drop.size}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
-    rainContext.fillStyle = `rgba(${color},${drop.alpha})`;
-    rainContext.fillText(drop.word, x, y);
+  rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
+  streams.forEach(stream => {
+    const headY = ((stream.offset + phase * stream.cycles * stream.range) % stream.range) - stream.cell;
+    const x = stream.x + Math.sin(phase * TAU + stream.phase) * .65;
+    rainContext.font = `500 ${stream.size}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
+    for (let j = stream.length; j >= 0; j--) {
+      const y = headY - j * stream.cell;
+      if (y < -stream.cell || y > height + stream.cell) continue;
+      const rgb = rainZone(x, y), color = `${rgb[0]},${rgb[1]},${rgb[2]}`;
+      if (j === 0) {
+        const head = rgb.map(value => Math.round(value + (255 - value) * .42)).join(',');
+        rainContext.font = `700 ${stream.size + .7}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
+        rainContext.shadowColor = `rgba(${color},.9)`;
+        rainContext.shadowBlur = stream.size * 1.1;
+        rainContext.fillStyle = `rgba(${head},${Math.min(1, stream.alpha + .25)})`;
+      } else {
+        const fade = Math.pow(1 - j / (stream.length + 1), 1.02);
+        rainContext.shadowBlur = 0;
+        rainContext.fillStyle = `rgba(${color},${stream.alpha * fade})`;
+      }
+      rainContext.fillText(streamGlyph(stream, j, tick), x, y);
+    }
   });
-  rainContext.globalAlpha = 1; rainTexture.needsUpdate = true;
+  rainContext.shadowBlur = 0; rainContext.globalAlpha = 1;
+  rainTexture.needsUpdate = true;
 }
 
 const orbUniforms = [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()];
@@ -359,7 +394,8 @@ function updateLinks() {
 window.__CATALOG_STATE__ = {
   scales: {}, blurs: {}, cameraPitch: 6, renderer: 'Three.js WebGL',
   style: 'matrix-pixel-hemispheres', hemispheres: true,
-  pixels: totalPixels, rainWords: WORDS.length, rainDrops: drops.length,
+  pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
+  rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   flowAround: true, electronicInterference: true, drawCalls: 0, triangles: 0
 };
 function renderAt(t, dt = 0, snap = false) {
