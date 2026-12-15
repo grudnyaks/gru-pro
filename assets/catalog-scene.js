@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const DURATION = 12;
 const RAIN_TICK_RATE = 10;
-const RAIN_HEAD_CELLS_PER_TICK = 2;
+const RAIN_BASE_CELLS_PER_SECOND = 20;
 const RADIUS = 1.18;
 const PITCH = 6 * Math.PI / 180;
 const TAU = Math.PI * 2;
@@ -231,6 +231,11 @@ const RAIN_SHADOWS = configs.map(config => `rgba(${config.rain.join(',')},.9)`);
 const RAIN_STREAM_SIZE = 11;
 const RAIN_COLUMN_WIDTH = 18;
 const RAIN_MAX_STREAM_LENGTH = 36;
+const RAIN_DEPTHS = [
+  { scale: .82, alpha: .34 },
+  { scale: 1, alpha: .56 },
+  { scale: 1.18, alpha: .78 }
+];
 let streams = [], rainDpr = 1, rainColumns = 0;
 function resetRain() {
   const width = innerWidth, height = innerHeight;
@@ -241,40 +246,52 @@ function resetRain() {
   const columnWidth = RAIN_COLUMN_WIDTH;
   rainColumns = Math.ceil(width / columnWidth);
   streams = [];
-  const size = RAIN_STREAM_SIZE, cell = size * 1.2;
-  const length = Math.max(12, Math.min(RAIN_MAX_STREAM_LENGTH, Math.floor(height / cell)));
-  const span = length * cell;
-  let rows = Math.ceil((height + span + cell * 2) / cell);
-  if (rows % 2) rows++;
-  const range = rows * cell;
-  const fittingWords = WORDS.filter(word => [...word].length <= rows - 5);
+  const baseSpeed = RAIN_STREAM_SIZE * 1.2 * RAIN_BASE_CELLS_PER_SECOND;
   for (let column = 0; column < rainColumns; column++) {
-    const columnOffset = Math.floor(random() * (rows / 2));
+    const depthIndex = Math.floor(random() * RAIN_DEPTHS.length);
+    const depth = RAIN_DEPTHS[depthIndex];
+    const speedMultiplier = column % 2 === 0 ? .75 + random() * .75 : 1;
+    const size = RAIN_STREAM_SIZE * depth.scale, cell = size * 1.2;
+    const length = Math.max(12, Math.min(RAIN_MAX_STREAM_LENGTH, Math.floor(height / cell)));
+    const span = length * cell, range = height + span + cell * 2;
+    const columnOffset = random() * range;
+    const fittingWords = WORDS.filter(word => [...word].length <= length - 5);
     for (let row = 0; row < 2; row++) {
       const word = [...fittingWords[Math.floor(random() * fittingWords.length)]];
-      const glyphs = Array.from({ length: rows }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
-      const wordStart = 2 + Math.floor(random() * Math.max(1, rows - word.length - 3));
+      const glyphs = Array.from({ length: length + 1 }, () => GLYPHS[Math.floor(random() * GLYPHS.length)]);
+      const wordStart = 2 + Math.floor(random() * Math.max(1, length - word.length - 3));
       streams.push({
         x: column * columnWidth + columnWidth / 2,
-        offsetRows: (columnOffset + row * rows / 2) % rows,
-        rows, range, size, cell, length, glyphs, word, wordStart,
-        alpha: .78, seed: Math.floor(random() * 4096)
+        offset: (columnOffset + row * range / 2) % range,
+        range, speed: baseSpeed * speedMultiplier, speedMultiplier,
+        depthIndex, size, cell, length, glyphs, word, wordStart,
+        alpha: depth.alpha, seed: Math.floor(random() * 4096)
       });
     }
   }
   if (window.__CATALOG_STATE__) {
+    const speeds = streams.map(stream => stream.speed);
+    const durations = streams.map(stream => stream.range / stream.speed);
     Object.assign(window.__CATALOG_STATE__, {
       rainDrops: streams.length, rainStreams: streams.length, rainColumns, rainRenderScale: rainDpr,
       rainGlyphs: streams.reduce((sum, stream) => sum + stream.glyphs.length, 0),
-      rainLayers: 1, rainParallax: false,
-      rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE, rainStreamLength: length,
-      rainColumnWidth: RAIN_COLUMN_WIDTH,
-      rainUniformSpeed: true, rainDesynchronized: true, rainNoOverlaps: span <= range / 2,
-      rainMotion: 'fixed-grid-stepped-head', rainTickRate: RAIN_TICK_RATE,
-      rainHeadCellsPerTick: RAIN_HEAD_CELLS_PER_TICK,
-      rainHeadCellsPerSecond: RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
-      rainSpeedPxPerSecond: cell * RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
-      rainCycleDuration: range / (cell * RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK),
+      rainLayers: RAIN_DEPTHS.length, rainParallax: true, rainDepth: true,
+      rainDepths: RAIN_DEPTHS.map(depth => ({ ...depth })),
+      rainUniformSize: false, rainStreamSize: RAIN_STREAM_SIZE,
+      rainStreamSizes: RAIN_DEPTHS.map(depth => RAIN_STREAM_SIZE * depth.scale),
+      rainStreamLength: RAIN_MAX_STREAM_LENGTH, rainColumnWidth: RAIN_COLUMN_WIDTH,
+      rainUniformSpeed: false, rainVariableSpeedShare: .5,
+      rainVariableSpeedColumns: Math.ceil(rainColumns / 2),
+      rainBaseSpeedColumns: Math.floor(rainColumns / 2),
+      rainSpeedMultiplierRange: [.75, 1.5],
+      rainSpeedMultipliers: streams.map(stream => stream.speedMultiplier),
+      rainDesynchronized: true,
+      rainNoOverlaps: streams.every(stream => stream.length * stream.cell <= stream.range / 2),
+      rainMotion: 'continuous-streams', rainTickRate: RAIN_TICK_RATE,
+      rainHeadCellsPerSecond: RAIN_BASE_CELLS_PER_SECOND,
+      rainBaseSpeedPxPerSecond: baseSpeed,
+      rainSpeedPxPerSecond: [Math.min(...speeds), Math.max(...speeds)],
+      rainCycleDuration: [Math.min(...durations), Math.max(...durations)],
       verticalRain: true, switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9'
     });
   }
@@ -289,16 +306,16 @@ function rainZoneIndex(x, y) {
     : (items[1].screen.x + items[2].screen.x) / 2;
   return coordinate < firstBoundary ? 0 : coordinate < secondBoundary ? 1 : 2;
 }
-function streamGlyph(stream, cellIndex, j, tick) {
+function streamGlyph(stream, j, tick) {
   if (j === 0) {
     return GLYPHS[(stream.seed + tick * 7) % GLYPHS.length];
   }
-  const wordIndex = cellIndex - stream.wordStart;
+  const wordIndex = stream.word.length - 1 - (j - stream.wordStart);
   if (wordIndex >= 0 && wordIndex < stream.word.length) return stream.word[wordIndex];
-  if ((cellIndex * 17 + stream.seed + tick) % 9 === 0) {
-    return GLYPHS[(cellIndex * 31 + stream.seed + tick * 13) % GLYPHS.length];
+  if ((j * 17 + stream.seed + tick) % 9 === 0) {
+    return GLYPHS[(j * 31 + stream.seed + tick * 13) % GLYPHS.length];
   }
-  return stream.glyphs[cellIndex];
+  return stream.glyphs[j];
 }
 function drawRain(t) {
   const width = innerWidth, height = innerHeight;
@@ -307,8 +324,8 @@ function drawRain(t) {
   rainContext.fillRect(0, 0, width, height);
   rainContext.textBaseline = 'middle'; rainContext.textAlign = 'center';
   streams.forEach(stream => {
-    const headRow = ((stream.offsetRows + tick * RAIN_HEAD_CELLS_PER_TICK) % stream.rows + stream.rows) % stream.rows;
-    const headY = headRow * stream.cell - stream.cell;
+    const travel = (stream.offset + t * stream.speed) % stream.range;
+    const headY = (travel < 0 ? travel + stream.range : travel) - stream.cell;
     const x = stream.x;
     let zone = verticalLayout ? 0 : rainZoneIndex(x, 0);
     rainContext.font = `500 ${stream.size}px "SFMono-Regular",Consolas,"Liberation Mono",monospace`;
@@ -316,7 +333,6 @@ function drawRain(t) {
     for (let j = stream.length; j >= 0; j--) {
       const y = headY - j * stream.cell;
       if (y < -stream.cell || y > height + stream.cell) continue;
-      const cellIndex = (headRow - j + stream.rows) % stream.rows;
       if (verticalLayout) {
         const nextZone = rainZoneIndex(x, y);
         if (nextZone !== zone) {
@@ -334,7 +350,7 @@ function drawRain(t) {
         rainContext.shadowBlur = 0;
         rainContext.globalAlpha = stream.alpha * (1 - j / (stream.length + 1));
       }
-      rainContext.fillText(streamGlyph(stream, cellIndex, j, tick), x, y);
+      rainContext.fillText(streamGlyph(stream, j, tick), x, y);
       if (j === 0) rainContext.fillStyle = RAIN_COLORS[zone];
     }
   });
@@ -395,12 +411,11 @@ window.__CATALOG_STATE__ = {
   pixels: totalPixels, rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
   switchingGlyphs: true, headGlyphSwitching: 'every-tick', rainGlyphSet: 'A-Z0-9',
-  rainLayers: 1, rainParallax: false,
-  rainUniformSize: true, rainStreamSize: RAIN_STREAM_SIZE,
-  rainUniformSpeed: true, rainDesynchronized: true,
-  rainMotion: 'fixed-grid-stepped-head', rainTickRate: RAIN_TICK_RATE,
-  rainHeadCellsPerTick: RAIN_HEAD_CELLS_PER_TICK,
-  rainHeadCellsPerSecond: RAIN_TICK_RATE * RAIN_HEAD_CELLS_PER_TICK,
+  rainLayers: RAIN_DEPTHS.length, rainParallax: true, rainDepth: true,
+  rainUniformSize: false, rainStreamSize: RAIN_STREAM_SIZE,
+  rainUniformSpeed: false, rainVariableSpeedShare: .5, rainDesynchronized: true,
+  rainMotion: 'continuous-streams', rainTickRate: RAIN_TICK_RATE,
+  rainHeadCellsPerSecond: RAIN_BASE_CELLS_PER_SECOND,
   straightRain: true, flowAround: false, electronicInterference: true,
   cycleDuration: DURATION, drawCalls: 0, triangles: 0
 };
