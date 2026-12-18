@@ -62,23 +62,23 @@ const metalFragment = `
       maskAt(uv+uTexel*vec2(0.,2.))+maskAt(uv-uTexel*vec2(0.,2.)))*.25;
     a=mix(a,soft,uBlur*.55);
     if(a<.012)discard;
-    vec2 d=uTexel*3.;
+    vec2 d=uTexel*1.35;
     float dx=maskAt(uv+vec2(d.x,0.))-maskAt(uv-vec2(d.x,0.));
     float dy=maskAt(uv+vec2(0.,d.y))-maskAt(uv-vec2(0.,d.y));
-    vec3 normal=normalize(vec3(-dx*7.,dy*7.,1.));
-    float inner=min(min(maskAt(uv+vec2(d.x*2.,0.)),maskAt(uv-vec2(d.x*2.,0.))),
-      min(maskAt(uv+vec2(0.,d.y*2.)),maskAt(uv-vec2(0.,d.y*2.))));
+    vec3 normal=normalize(vec3(-dx*5.2,dy*5.2,1.));
+    float inner=min(min(maskAt(uv+vec2(d.x*1.2,0.)),maskAt(uv-vec2(d.x*1.2,0.))),
+      min(maskAt(uv+vec2(0.,d.y*1.2)),maskAt(uv-vec2(0.,d.y*1.2))));
     float edge=clamp(a-inner,0.,1.);
     vec3 lightDir=normalize(vec3(-.42+.12*sin(uPhase),.58,.82));
     float diffuse=.35+.65*max(dot(normal,lightDir),0.);
     float spec=pow(max(dot(normal,normalize(lightDir+vec3(0.,0.,1.))),0.),42.);
     float studio=.5+.5*sin((uv.x*.55+uv.y*.85)*6.2831853+1.1);
     vec3 metal=mix(uShadow,uBase,clamp(diffuse*.78+studio*.28,0.,1.));
-    metal=mix(metal,uEdge,edge*.72);
-    metal+=uEdge*spec*.85+uAccent*spec*.18;
+    metal=mix(metal,uEdge,edge*.22);
+    metal+=uEdge*spec*.42+uAccent*spec*.12;
     float sweepCenter=mod(uPhase/6.2831853*1.65,1.65)-.35;
     float sweep=exp(-pow((uv.x*.72+uv.y*.28-sweepCenter)/.055,2.));
-    metal+=uEdge*sweep*.55;
+    metal+=uEdge*sweep*.28;
     metal=mix(metal,uShadow*.62,uDepthLayer);
     gl_FragColor=vec4(metal,a*(1.-uBlur*.12));
     #include <colorspace_fragment>
@@ -119,7 +119,7 @@ function klappLogo() {
 }
 function mesoLogo() {
   return logoCanvas(512, 512, ctx => {
-    ctx.strokeStyle = '#080808'; ctx.fillStyle = '#080808'; ctx.lineWidth = 24;
+    ctx.strokeStyle = '#080808'; ctx.fillStyle = '#080808'; ctx.lineWidth = 10;
     ctx.strokeRect(44, 44, 424, 424);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.font = '700 184px Arial, sans-serif'; ctx.fillText('Me', 91, 350);
@@ -130,7 +130,7 @@ function mesoLogo() {
 function trustLogo() {
   return logoCanvas(512, 512, ctx => {
     const gold = '#c7a15a'; ctx.scale(4, 4); ctx.strokeStyle = gold; ctx.fillStyle = gold;
-    ctx.globalAlpha = 1; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(64, 64, 49, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(64, 64, 49, 0, TAU); ctx.stroke();
     ctx.globalAlpha = 1;
     ctx.fill(new Path2D('M78 40C70 34 60 32 51 35C38 39 30 50 31 63C32 77 44 87 58 87C63 87 68 85 72 82L65 74C62 76 59 77 55 76C47 75 41 69 40 61C39 52 45 45 54 42C61 40 68 43 73 47L78 40Z'));
     ctx.globalAlpha = 1;
@@ -142,15 +142,15 @@ function trustLogo() {
 const configs = [
   {
     id: 'klapp', rain: [255, 68, 56], logo: klappLogo, decal: [1.9, 1], scaleBoost: 1.3,
-    metal: { base: '#cbd2d8', edge: '#ffffff', shadow: '#4c545d', accent: '#df2a20' }
+    metal: { base: '#cbd2d8', edge: '#d7dde1', shadow: '#4c545d', accent: '#df2a20' }
   },
   {
     id: 'trust', rain: [199, 161, 90], logo: trustLogo, decal: [1.3, 1.3],
-    metal: { base: '#c7a15a', edge: '#fff0bd', shadow: '#493319', accent: '#e0bd78' }
+    metal: { base: '#c7a15a', edge: '#e2c98f', shadow: '#493319', accent: '#e0bd78' }
   },
   {
     id: 'meso', rain: [244, 244, 241], logo: mesoLogo, decal: [1.23, 1.23],
-    metal: { base: '#aab2b9', edge: '#ffffff', shadow: '#20262d', accent: '#d6e2e8' }
+    metal: { base: '#aab2b9', edge: '#c0c8ce', shadow: '#20262d', accent: '#d6e2e8' }
   }
 ];
 const items = configs.map((config, index) => {
@@ -163,7 +163,8 @@ const items = configs.map((config, index) => {
   const depthMaterial = metalMaterial(mask, config, true);
   const logoMaterial = metalMaterial(mask, config);
   const depth = new THREE.Mesh(geometry, depthMaterial);
-  depth.position.set(.018, -.02, -.055); depth.renderOrder = 1;
+  depth.position.set(.009, -.01, -.04); depth.renderOrder = 1;
+  depth.visible = config.id !== 'klapp';
   const logo = new THREE.Mesh(geometry, logoMaterial); logo.renderOrder = 2;
   group.add(depth, logo); scene.add(group);
   const baseScale = LOGO_SCALE * (config.scaleBoost ?? 1);
@@ -392,7 +393,8 @@ function updateLinks() {
 window.__CATALOG_STATE__ = {
   scales: {}, blurs: {}, glitches: {}, cameraPitch: 0, logoScale: LOGO_SCALE, renderer: 'Three.js WebGL',
   style: 'jewel-metallic-logos', metallicLogos: true, plaques: false, hemispheres: false,
-  logoTreatment: 'crisp-beveled-metal', pixelLogos: false, metalLayers: 2,
+  logoTreatment: 'fine-jewellery-polished-metal', pixelLogos: false, metalLayers: 2,
+  thickWhiteOutline: false, klappDepthLayer: false,
   frontalLogos: true, singlePlane: true, klappScaleBoost: 1.3,
   rainWords: WORDS.length, rainDrops: streams.length,
   rainStreams: streams.length, rainColumns, rainGlyphs: 0, verticalRain: true,
